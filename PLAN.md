@@ -1,0 +1,249 @@
+# workers-lab — plan
+
+> Status: **confirmed 12.12.2026** with the recommended decisions D1–D9 (section 12). **Build deadline: Thursday 17.12.2026 23:59**, so the instructor has the morning of the 18.12 lesson to review and announce. Commits stay **local** (no remote, no push) until the instructor says otherwise.
+
+## 1. What workers-lab is
+
+An open-source sibling of [os-lab](https://github.com/keyvanarasteh/os-lab) for **BGT207 Güvenlik Duvarı Çözümleri**. The 11.12.2026 lesson ("Görünmeyen Duvarlar", Zero Trust) ended with: *the wall moves from the building to the person, and the code that enforces it runs at the edge.* workers-lab is where students prove it by building on it.
+
+The idea is simple: **students don't write a bot from scratch.** The repo ships a ready, secure, tested **`workers-engine/`** (taken from the instructor's own production bot, made generic). It already handles the webhook, its secret, de-duplication, sessions, rate limits, i18n, keyboards, conversations, background tasks, cron and the Mini App. Each student builds **one idea on both platforms**: as a module on the engine (`bots/<slug>/workers/`, deployed to their own free Cloudflare account) **and** as a Telegram Serverless project (`bots/<slug>/tgcloud/`, pushed with `tgcloud`), then opens a **pull request**.
+
+**First example for students: `rce-watch`**, the instructor's CVE/RCE watcher. It is shipped as-is under `reference/rce-watch/` and ported as the first engine module, `bots/rce-watch/`. That module is the model of a finished submission.
+
+**Grade weight:** the workers-lab PR is worth **40 of the 100 points of the BGT207 final project** (the final project is 60 % of the course grade): **20 for the Cloudflare Workers part + 20 for the Telegram Serverless part. Both are required.**
+
+## 2. Lessons taken from os-lab
+
+| os-lab has | workers-lab does |
+|---|---|
+| Task ids + one-file reservations (`reservations/<ID>.json`, PR titled `reserve: <ID>`) | Same model, ids `WRK-01` … `WRK-30`, same status flow (`reserved → in-progress → pr-open → done / released`) |
+| `firewall-lab/companies/<slug>/` + JSON Schema + validator + auto catalog | `bots/<slug>/` + `bot.json` manifest + schema + validator + auto `catalog.md/json` |
+| Per-lab CI workflow that validates every submission on PR | CI validates manifests, scans for secrets, and type-checks, tests and dry-run-builds the **engine + only the changed modules** |
+| PR template, issue templates, Code of Conduct, Security policy, Apache-2.0 | Same files, adapted |
+| `AGENTS.md` + `CLAUDE.md` + `lat.md/` knowledge graph | Same: agents read `AGENTS.md`, architecture lives in `lat.md/` |
+| Acceptance gate: verification + proof video | Same: a PR is graded only with a proof video and a live bot |
+| Desktop app, VM labs, MCP server, dashboard | **Not copied.** A catalog page and an os-lab MCP tool are phase 8, optional |
+
+## 3. workers-engine: what students get without writing code
+
+The engine is the instructor's own bot code, made generic: only git-tracked source is taken, never local secrets files, and every instructor-specific feature and identifier is removed.
+
+| Engine part | Origin | Gives the student |
+|---|---|---|
+| `workers-engine/core/` | bot controller core (bot-agnostic by design) | `Registry` (`onCommand`, `onCallback`, `onCallbackPrefix`, `onText`, `onConversation`, `use`, `setFallback`), dispatcher with error boundary, `AppContext` (`reply`, `replyWithKeyboard`, `edit`, `answer`, `t()`), middleware (logging, trackUser, blockCheck, i18n, rateLimit, whitelist), D1 sessions, conversations, validators (`requireUrl`, `requireEmail`…), `UserError`, keyboards (64-byte data check), `escapeHtml`, chunking, pagination, deep links, admin guards, `defineEndpoint`, `defineTask`, logger |
+| `workers-engine/bot/` | Telegram transport | webhook (secret token, size cap, `update_id` de-dup, 200 then `waitUntil`), `BotApi` that never logs the token, Mini App `initData` HMAC check, `setup` (setWebhook, command menus, menu button) |
+| `workers-engine/handlers/ endpoints/ tasks/ schedules/` | serverless entry points | the serverless entry points in Telegram's own module layout; Queues with `max_retries: 0` (a message is sent once) |
+| `workers-engine/web/` + `app/` | Mini App + web sign-in | Mini App shell with CSP, sign-in from a browser (sessions stored as SHA-256) |
+| `workers-engine/edge/` | edge security helpers | `safeEqual`, CIDR, firewall rule evaluator (fail closed, `implicit-deny`), Cloudflare Access JWT check, router, http helpers, redacting logger |
+| `workers-engine/gateway/` (optional) | the gateway worker | "one public door": the only Worker with a route; Access + IP rules in front of the bot |
+| `workers-engine/modules/` (built-ins, on by default) | the generic commands | `/start`, `/help`, `/whoami`, `/settings`, `/tz`, `/cancel`, `/privacy` and `/forget` (new), `/broadcast` (admin) |
+| `workers-engine/migrations/` | core schema only | users, sessions, rate-limit counters, web auth |
+
+**Left out of the engine** (instructor-specific, stays private): device events, call automation, contacts, voice, device archive and their tables, every real chat/thread id, KV/D1 id, bot username and domain.
+
+**Identity in a standalone Worker:** a student's Worker has a public URL, so the engine never trusts an identity *header*. Admin routes need a bearer `ADMIN_TOKEN` (constant-time compare, empty = closed), and e-mail identity comes only from a verified Cloudflare Access JWT (`Cf-Access-Jwt-Assertion`, signature + issuer + audience + time).
+
+### The module contract (what a student writes)
+
+```
+bots/<slug>/
+  bot.json              manifest: id WRK-xx, author (name + GitHub), platform, features used, commands, data stored
+  README.md             problem, users, Mermaid diagram, threat model, run + deploy, limits
+  workers/              ── part 1 (20 pts): Cloudflare Workers ──
+    module.ts           export default defineModule({ ... })   ← the student's idea
+    locales.ts          texts, Turkish + English
+    migrations/         optional: own D1 tables, prefixed with the slug
+    tests/              at least one command, one storage path, one refusal
+    worker.ts           3 generated lines: createWorker([module])
+    wrangler.jsonc      generated by `npm run new-bot`, then edited: name, bindings, crons
+    .dev.vars.example   placeholders only
+  tgcloud/              ── part 2 (20 pts): Telegram Serverless ──
+    tgcloud/handlers/ endpoints/ tasks/ lib/ schema.js
+    tgcloud.jsonc  package.json
+    tests/              lib/ unit tests + scripted `tgcloud run` cases
+```
+
+```ts
+// bots/rce-watch/workers/module.ts (shape, not final code)
+export default defineModule({
+  id: 'WRK-00', slug: 'rce-watch',
+  register(r) {
+    r.onCommand('cves', listLatest).onCommand('subscribe', guarded(adminOnly(), subscribe));
+    r.onCallbackPrefix('cve:', showDetail);
+  },
+  schedules: { '0 */12 * * *': pollSources },     // cron → the engine's scheduled()
+  tasks: { notify: sendAlert },                     // Queues, sent once
+  endpoints: { latest: getLatest },                 // Mini App / HTTP, behind the engine's auth
+  locales, migrations: './migrations',
+});
+```
+
+The engine's `build` step wires the student's module next to the built-ins: the built-ins register first, then the module. A module cannot replace the webhook, the secret check or the middleware order; CI checks that `workers-engine/` is unchanged in a student PR (engine fixes go in separate PRs).
+
+### Telegram Serverless (tgcloud) flavour
+
+`workers-engine-tgcloud/`: the same module idea on Telegram's own infrastructure (`tgcloud/handlers`, `endpoints`, `tasks`, `schema.js`, `npx tgcloud push / migrate / run`). Built from Telegram's Serverless documentation and the course's controller drafts, with the Mini App CSP headers and a `getProfile` endpoint. It gets plain-JS `lib/` helpers that match the core (escape, keyboard, validate, rate limit on the SDK's KV, admin allow-list, `/privacy`). tgcloud is new (changelog Oct and Dec 2026). Because it is **half of the grade**, it is **checked live before students are pointed at it** (P3 has a live test step) and gets the same template quality as the Workers engine: `npm run new-bot` creates both halves.
+
+## 4. Repository layout (target)
+
+```
+workers-lab/
+  README.md  LICENSE (Apache-2.0)  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
+  AGENTS.md  CLAUDE.md  PLAN.md
+  package.json            npm workspaces: workers-engine, workers-engine-tgcloud, reference/*, bots/*
+  tsconfig.base.json  .editorconfig  .nvmrc (Node LTS)  .gitignore  .gitattributes
+  .github/  workflows/ (ci, bots, secrets, catalog)  PULL_REQUEST_TEMPLATE.md  ISSUE_TEMPLATE/  CODEOWNERS  dependabot.yml
+  lat.md/                 architecture graph
+  workers-engine/         section 3
+  workers-engine-tgcloud/ section 3
+  reference/
+    rce-watch/            the instructor's first worker, as-is, sanitized
+    gateway/  agent/  crawler/   optional extra references (D4)
+  bots/
+    rce-watch/            the first module = the example submission
+  knowledge/              student reading, Turkish first, then English
+    00-zero-trust-story.md  01-workers-101.md  02-telegram-bot-101.md  03-telegram-serverless.md
+    04-engine-modules.md    05-storage.md      06-security-rules.md    07-deploy.md
+    08-access-and-tunnel.md
+  schema/                 bot.schema.json  reservation.schema.json  README.md
+  reservations/           _schema.json + WRK-xx.json
+  tasks/                  tasks.json (source) → TASKS.md (generated)
+  scripts/                validate.mjs  scan-secrets.mjs  changed-bots.mjs  catalog.mjs  new-bot.mjs  engine-guard.mjs
+```
+
+## 5. "Correctly configured for Workers": the baseline
+
+- **Node LTS** pinned (`.nvmrc`, `engines`); one root `package-lock.json` (npm workspaces).
+- **TypeScript strict**; binding types from `wrangler types`, checked in CI.
+- **wrangler 4, `wrangler.jsonc`** with `$schema`, a recent `compatibility_date`, `observability.enabled: true`, `nodejs_compat` only when needed.
+- **Bindings declared, secrets never:** KV / D1 / Queues / AI in `wrangler.jsonc`; tokens only with `wrangler secret put`, locally in git-ignored `.dev.vars`; every bot has `.dev.vars.example`.
+- **No `account_id` in the tree.** Each student deploys to their own free account. CI never deploys.
+- **Tests:** a small runner (`scripts/test.mjs`: esbuild bundles `tests/*.test.ts`, `node --test` runs them; no extra dependencies) + `wrangler deploy --dry-run` as the build check.
+- **Lint:** strict `tsc` + `.editorconfig`. (Biome deferred: it would reformat the ported code and add style noise to student CI.)
+- **Same scripts everywhere:** `dev`, `test`, `typecheck`, `build`, `check`, `deploy`, `types`, plus `setup` (sets webhook + commands) and `db:migrate:local|remote`.
+
+## 6. What a student must do (the brief)
+
+1. **Reserve** a task id (`reserve: WRK-xx` PR).
+2. `npm run new-bot -- <slug>` → both halves, each a working bot in minutes: BotFather token, `wrangler secret put` + `npm run deploy` + `npm run setup` for Workers; `npx tgcloud login` + `npx tgcloud push` for Telegram Serverless. Two bots (one per platform) so the webhooks never fight.
+3. **Part 1 — Workers (20):** build the idea as an engine module: own commands/buttons/conversation, and **at least 3 serverless features** used for a reason: KV, D1, Queues task, cron, inline keyboard + callback, Mini App endpoint, Workers AI, Cloudflare Access / tunnel, Durable Object.
+4. **Part 2 — Telegram Serverless (20):** the same idea on tgcloud: handlers, at least one of `tasks/` (queue or schedule), a `schema.js` table, or an endpoint + Mini App; the same commands, `/privacy` and `/forget`.
+5. **Keep the security rules** (section 7). Most come free with the engine; the student must not break them and must add the module-specific ones (allow-lists, input validation, minimal data).
+6. **`bot.json` + `README.md`**: problem, users, Mermaid diagram, data stored, threat model, run, deploy, limits.
+7. **Tests** for both halves and `npm run check` green in CI.
+8. **Proof video** (unlisted YouTube or Drive, 3–5 min): both bots working, one refused/abuse case on each, the Cloudflare dashboard (logs or analytics) and `tgcloud status`. No token on screen.
+9. **PR** with the "How it works" section filled in.
+
+**Bonus:** Cloudflare Access on an admin page with an e-mail policy; a Mini App; a knowledge page; a good review of a classmate's PR; an engine fix in its own PR.
+
+## 7. Security rules (blocking; from the lesson)
+
+| # | Rule | Engine gives it | Student must |
+|---|---|---|---|
+| 1 | No secret in the tree | `.gitignore`, `.dev.vars.example`, CI secret scan | not paste tokens anywhere |
+| 2 | Never log a token | `BotApi` and logger redaction | not log raw URLs or env |
+| 3 | Verify every webhook (`secret_token`, constant time) | `bot/webhook.ts` + `safeEqual` | nothing (cannot be removed) |
+| 4 | Fail closed | dispatcher error boundary, `implicit-deny` | refuse unknown/invalid input in their handlers |
+| 5 | Identity, not location | `adminOnly`, `guarded`, whitelist middleware | put admin actions behind them |
+| 6 | Rate-limit; send at most once | `rateLimitMiddleware`, Queues `max_retries: 0` | not bypass with direct loops |
+| 7 | Validate and escape; fetched content is data | validators, `escapeHtml` | use them; AI modules wrap tool results |
+| 8 | No private targets, no unauthorized scanning | `isPublicTarget` (from the crawler) | check only domains on their own allow-list |
+| 9 | Minimal data | `/privacy`, `/forget` built-ins | declare their tables in `bot.json` and delete on `/forget` |
+| 10 | One public door | gateway option, `workers_dev: false` on inner Workers | not add routes to inner Workers |
+
+## 8. Task catalog (draft: 30 ids for 25 students, one student per id)
+
+Every row is a **module** on the engine.
+
+| ID | System | Features it pushes |
+|---|---|---|
+| WRK-00 | **rce-watch** — CVE/RCE watcher (instructor's example, not reservable) | cron, KV state, Queues, callbacks |
+| WRK-01 | Firewall log alarm: UFW/pfSense lines POSTed to an endpoint → filtered alerts | authenticated endpoint, KV de-dup, rate limit |
+| WRK-02 | CVE watch for one firewall vendor (FortiGate, pfSense, OPNsense, Sophos…) | cron, KV, CVSS filter |
+| WRK-03 | TLS certificate expiry monitor for an allow-listed domain list | cron, D1, reminders |
+| WRK-04 | Uptime / status bot with incident broadcast | cron, Queues, buttons |
+| WRK-05 | New-subdomain watcher (certificate transparency) for your own domain | cron, KV diff |
+| WRK-06 | Zero Trust access request: ask → admin approves with a button → time-boxed grant | callbacks, KV TTL, allow-list |
+| WRK-07 | Phishing link checker (public blocklists) | fetch, cache, validation |
+| WRK-08 | Security headers grader for allow-listed domains | fetch, scoring, `isPublicTarget` |
+| WRK-09 | Honeypot paths (`/wp-login.php`, `/.env`) → daily scanner digest | gateway route, D1, cron |
+| WRK-10 | WAF-as-code in front of a demo origin, block events to Telegram | gateway rules, fail closed |
+| WRK-11 | Password breach check via k-anonymity range API (password never leaves the bot) | hashing, privacy design |
+| WRK-12 | Firewall rule explainer/linter (UFW / nftables text → order problems) | parser, optional Workers AI |
+| WRK-13 | File integrity registry: SHA-256 of shared files, verify on demand | D1, hashing |
+| WRK-14 | IP reputation lookup (community APIs) with per-user quota | fetch, KV quota |
+| WRK-15 | On-call / incident ticket bot with rotation | D1, cron, callbacks |
+| WRK-16 | Security news digest per topic (RSS), de-duplicated, scheduled | cron, KV, Queues |
+| WRK-17 | Lab attendance / quiz Mini App (no grades stored) | Mini App, endpoint, `initData` |
+| WRK-18 | Firewall product finder Mini App over the os-lab firewall catalog | Mini App, static assets, search |
+| WRK-19 | DNS record change monitor for your own zone | cron, diff |
+| WRK-20 | Secret-leak sentinel for your own public repos | GitHub webhook, HMAC check |
+| WRK-21 | Time-limited download links | R2 or KV, signed URLs, TTL |
+| WRK-22 | Two-person approval for risky actions (four-eyes) | callbacks, D1 audit log |
+| WRK-23 | Cloudflare Access audit: daily login summary for your app | scoped API token, cron |
+| WRK-24 | Rate-limit lab: demo endpoint + bot showing who got throttled | Durable Object or KV |
+| WRK-25 | Phishing awareness trainer (quiz from examples, no real sending) | inline quiz or Mini App, D1 |
+| WRK-26 | Signed bot-to-bot relay between two Workers | service binding, HMAC |
+| WRK-27 | New login/device alert with a "this wasn't me" button | callbacks, KV |
+| WRK-28 | Workers AI security Q&A over the knowledge pages, prompt-injection guard | AI binding, tool results as data |
+| WRK-29 | Exam/lab reminder bot for a class group (opt-in, per-user time zone) | cron, D1, deep links |
+| WRK-30 | Own idea: proposed in an issue, accepted before reserving | — |
+
+`tasks/tasks.json` gives each one: goal, required commands, features, security focus, a "done when" checklist and reading.
+
+## 9. Rubric — 40 points (20 + 20, both required)
+
+| Part | Workers (20) | tgcloud (20) | Evidence |
+|---|---:|---:|---|
+| Design: reservation on time, problem, diagram, threat model, `bot.json` | 3 | 2 | merged `reserve:` PR, README |
+| Working and live: commands work, proof video | 6 | 6 | video, live test |
+| Serverless features used for a reason (Workers ≥ 3, tgcloud ≥ 2) | 4 | 4 | code + `bot.json` |
+| Security rules (section 7) kept and extended | 5 | 5 | review, tests, refused case in the video |
+| Tests + CI green | 2 | 2 | GitHub checks |
+| Can explain it ("How it works" + review answers) | — | 1 | PR thread |
+| **Total** | **20** | **20** | |
+
+**Bonus** (Access, Mini App, knowledge page, peer review, engine fix): up to +4, the total stays capped at 40.
+
+**Acceptance gate:** each half is graded only with its proof in the video and its bot live. A missing half scores 0 of its 20. CI must be green. AI tools are allowed, as in class; the student must be able to explain every part.
+
+## 10. Timeline (the instructor sets the dates: D3)
+
+| Step | Suggested |
+|---|---|
+| Announce in class + Telegram | Week 13 lesson (18.12.2026) |
+| Reservations close | 1 week after the announcement |
+| Draft implementation PR | before final-exam week |
+| Final PR deadline | final-exam date, **TBD** |
+
+## 11. Build phases (after confirmation; one local commit each)
+
+- [ ] **P0 Governance:** README, LICENSE, CONTRIBUTING, CoC, SECURITY, AGENTS/CLAUDE, `.gitignore`, `.editorconfig`, `.nvmrc`, root workspaces.
+- [ ] **P1 workers-engine:** take the core, transport, entry points, web sign-in, Mini App shell, edge helpers, generic built-ins and the core schema; strip the instructor-only parts (section 3); replace header identity with `ADMIN_TOKEN` + Access JWT; add `defineModule`, `createWorker` and `/privacy` + `/forget`. **Check:** engine + empty module pass `npm run check`; the original unit tests still pass after the port.
+- [ ] **P2 rce-watch:** `reference/rce-watch/` as-is (chat/thread/KV ids → placeholders), then port to `bots/rce-watch/` as the first module. **Check:** both pass `npm run check`; a local `wrangler dev --test-scheduled` run sends a test alert to a test chat (needs a test bot token from you).
+- [ ] **P3 workers-engine-tgcloud:** template + `lib/` helpers + the same `/privacy`/`/forget`. **Check:** `npx tgcloud run handlers/message …` locally, then one live push to a test bot (needs your go and a test bot).
+- [ ] **P4 Schemas, scripts, CI:** `bot.schema.json`, `reservation.schema.json`, `validate`, `scan-secrets`, `changed-bots`, `engine-guard`, `catalog`, `new-bot`; workflows; PR/issue templates; CODEOWNERS; Dependabot. **Check:** `rce-watch` passes; a module with a fake token, or one that edits `workers-engine/`, fails.
+- [ ] **P5 Tasks + brief:** `tasks.json` → `TASKS.md`; Turkish brief (CONTRIBUTING course section + `knowledge/`); rubric. The grading sheet stays in the instructor's private records, not here.
+- [ ] **P6 Knowledge pages** `00`–`08`, from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather screenshots.
+- [ ] **P7 Final secret scan** over the whole history (gitleaks + `scan-secrets`) before anything can go public.
+- [ ] **P8 (later, only with approval):** public GitHub repo, push, Actions, branch protection, link from the os-lab README, catalog page, announcement in the BGT207 Telegram group.
+- [ ] **P9 Lesson site ("Görünmeyen Duvarlar"), obfuscated, on GitHub Pages.** The lesson's presentation site (Astro, TR + EN) is published as an **obfuscated static build** under the instructor's GitHub Pages site, suggested path `keyvanarasteh.github.io/teaching/invisibles/`. Its source stays private; workers-lab only links to the published page.
+  - Build with the subpath as Astro `base`, so every asset and the `/tr/` `/en/` routes resolve under it.
+  - Obfuscate the client JavaScript bundles; minify HTML/CSS; ship **no source maps**, no comments and no internal paths, account names or ids in the output.
+  - Check: both locales open, every page and asset loads (no 404s), slides and animations work on desktop and phone, the browser console is clean, and a grep of the output finds no private names or ids.
+  - Deliver as a branch + PR in the GitHub Pages repo (that repo merges through PRs). **Push and merge only with the instructor's approval.**
+  - Honest limit: obfuscation slows copying of the code; the text and images on a public page can still be read and saved.
+
+## 12. Decisions for the instructor
+
+| # | Question | Recommendation |
+|---|---|---|
+| D1 | Weight | **40 = 20 Workers + 20 tgcloud** (instructor, 12.12) |
+| D2 | Platform | **Both required** (instructor, 12.12) |
+| D3 | Deadlines | **Repo ready 17.12.2026 23:59.** Student deadlines: instructor sets; suggestion in section 10 |
+| D4 | Besides the engine and rce-watch, also publish `gateway`, `agent`, `crawler` under `reference/`? | **gateway: yes** (it is the "one door" of the lesson), agent + crawler: yes, sanitized |
+| D5 | Student identity in public files | **Name + GitHub only**, no student numbers (KVKK); the mapping stays in the instructor's private records |
+| D6 | Individual or pairs? | **Individual** |
+| D7 | Peer review required or bonus? | **Bonus** |
+| D8 | Public repo name/owner later | `keyvanarasteh/workers-lab`, Apache-2.0 |
+| D9 | `workers-engine` as a folder inside workers-lab, or its own repo/npm package? | **Folder inside workers-lab** for this term (one fork, one PR for students); split it out later if other courses use it |
