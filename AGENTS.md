@@ -30,6 +30,9 @@ workers-lab is the BGT207 (Güvenlik Duvarı Çözümleri) final-project lab. Th
 6. **Run the checks** before committing: `npm run check` at the root (validate, secret scan, typecheck, tests,
    dry-run builds of the engine and every changed bot).
 7. Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
+8. **Protect Cloudflare quotas (Serverless-first).** Never write per-request counters or rate limits to
+   Cloudflare KV (1,000 writes/day limit); use D1 `counters` in Workers or `cache.incr()` + `schema.js` in
+   `tgcloud/`. Follow [`lat.md/limits.md`](lat.md/limits.md#quota--serverless-first-rules-mandatory).
 
 ## Standalone
 

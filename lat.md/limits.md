@@ -32,3 +32,16 @@ Telegram publishes per-call limits but no CPU, storage or daily quotas; the tabl
 
 The ones that shape code: tasks run at most once, up to 24 hours ahead and 10 per run; `kv` values up to 64 KB;
 `fetch` responses up to 30 MB; no secrets.
+
+## Quota & Serverless-first rules (mandatory)
+
+Every engine change and student module MUST follow these rules so shared Cloudflare Free Tier quotas are never exhausted:
+
+1. **Never use Cloudflare KV for rate limits, per-request counters, or hot-path writes.**
+   - Cloudflare KV caps the entire account at **1,000 writes/day**. Use D1 atomic `counters` (`INSERT ... ON CONFLICT ... RETURNING`) in Workers (`workers-engine/src/core/ratelimit.ts`) and `cache.incr()` in Telegram Serverless (`workers-engine-tgcloud/tgcloud/lib/ratelimit.js`).
+   - Reserve Cloudflare KV strictly for low-churn cached reads where a failed write logs and continues.
+2. **Serverless-first for static catalogs and non-secret Mini App reads.**
+   - Handle static metadata/catalogs, `cache.incr()` rate limits, and non-secret cached tables directly in `tgcloud/` (`schema.js` + `db`); never bridge them to a Cloudflare Worker (`fetch` still costs 1 Worker request).
+   - Bridge to Cloudflare Workers only when Worker secrets, external Gateway/Access routes, or `AGENT`/`CORE` bindings are strictly required.
+3. **Keep secrets strictly on Cloudflare Workers.**
+   - `tgcloud` has no secret `env` bindings; never store API keys, tokens, or unredacted credentials in Serverless DB or `tgcloud` responses.
