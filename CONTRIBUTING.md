@@ -6,7 +6,7 @@ Thanks for helping. This page has the general workflow; BGT207 students also rea
 ## Ground rules
 
 - Be kind; see the [Code of Conduct](CODE_OF_CONDUCT.md).
-- **One pull request = one idea.** A bot PR touches only `bots/<slug>/` and its `reservations/WRK-xx.json`.
+- **One pull request = one idea.** A bot PR touches only `bots/<slug>/` and its `reservations/<ID>.json`.
   Engine fixes, docs and tooling go in their own PRs.
 - **No secrets, no real identifiers outside your own bot, no student numbers.** See [AGENTS.md](AGENTS.md).
 - **Authorized use only.** Your bot may only watch, scan or message what you own or have permission for.
@@ -54,6 +54,50 @@ green. Answer review questions in the PR thread.
 
 By contributing you agree that your contribution is licensed under the [Apache License 2.0](LICENSE).
 
-## BGT207 final project
+## BGT207 ve MYO062 Final Projesi (Türkçe Yönerge)
 
-The full brief (Turkish) is written in phase P5 of [PLAN.md](PLAN.md) and replaces this paragraph.
+Bu depo hem açık kaynak topluluk katkılarına hem de İstinye Üniversitesi **BGT207 Firewall Solutions** (`WRK-01`–`WRK-30`) ve **MYO062 İleri Sızma Testi** (`WPT-01`–`WPT-20`) derslerinin final projelerine açıktır.
+
+> **Önemli:** İki dersi birden alan öğrenciler iki **farklı** fikir seçip iki ayrı PR açmalıdır (biri `WRK-xx`, diğeri `WPT-xx`). Öğrenci numaranızı hiçbir dosyaya, commit'e veya PR'a **yazmayın** (yalnızca ad + GitHub kullanıcı adı).
+
+### Adım adım teslim süreci
+
+1. **Görev ayırt (`reserve:` PR):** [tasks/TASKS.md](tasks/TASKS.md) listesinden boş bir kimlik seçin (`WRK-00` eğitmen örneğidir, alınamaz; `WRK-30` ve `WPT-20` için önce "Own Idea" issue'su açılıp onay alınmalıdır). Yalnızca `reservations/<ID>.json` dosyasını ekleyen `reserve: <ID>` başlıklı bir PR açın.
+2. **İskeleti oluştur:** `npm run new-bot -- <slug> --id <ID> --course <BGT207|MYO062> --github <kullanici>` komutu hem `bots/<slug>/workers/` hem de `bots/<slug>/tgcloud/` klasörlerini üretir.
+3. **Bölüm 1 — Cloudflare Workers (20 puan):** Botunuzu `@workers-lab/engine` modülü olarak geliştirin. En az **3 sunucusuz özelliği** anlamlı bir amaçla kullanın (KV, D1, R2, Queues, Cron, Inline Keyboard/Callback, Mini App Endpoint, Workers AI, Cloudflare Access / Tunnel, Durable Objects).
+4. **Bölüm 2 — Telegram Serverless `tgcloud` (20 puan):** Aynı fikri `bots/<slug>/tgcloud/` altında geliştirin (`handlers/`, `tasks/` içinde queue veya schedule, `schema.js` tablosu ya da endpoint + Mini App). `/privacy` ve `/forget` komutları zorunludur. İki platform aynı bot token'ını **paylaşamaz** — BotFather'dan iki ayrı test/proje botu oluşturun.
+5. **Güvenlik kuralları (engelleyici):**
+   - Token, şifre veya `.dev.vars`/`.tgcloud` dosyalarını asla commit etmeyin ve ekranda göstermeyin.
+   - Tüm gelen webhook'lar doğrulanır, bilinmeyen/geçersiz girdiler reddedilir (`fail closed`), yönetici komutları `adminOnly` arkasındadır.
+   - Harici URL'lerde `isPublicTarget` + kendi izin listeniz (`allow-list`) zorunludur.
+   - `/privacy` ve `/forget` ile veri minimizasyonu sağlanır; saklanan tablolar `bot.json` içinde `dataStored` alanında listelenir.
+6. **Dokümantasyon ve testler:** `bots/<slug>/bot.json` ve `bots/<slug>/README.md` (problem, kullanıcılar, Mermaid mimari diyagramı, saklanan veriler, tehdit modeli, çalıştırma/yayınlama, sınırlar) eksiksiz doldurulur; iki platform için de birim testleri yazılır ve `npm run check` yeşil olmalıdır.
+7. **Kanıt videosu (3–5 dk, liste dışı YouTube veya Drive):** Her iki botun canlı çalıştığını, her ikisinde de reddedilen/kötüye kullanım senaryosunun engellendiğini, Cloudflare dashboard log/analitik ekranını ve `tgcloud status` çıktısını gösterin. Ekranda token görünmemelidir.
+8. **PR aç:** PR şablonundaki **"How it works"** bölümünü kendi cümlelerinizle doldurun ve inceleme sorularını yanıtlayın.
+
+### MYO062 İleri Sızma Testi ek kuralları (`WPT-01`–`WPT-20`, engelleyici)
+
+1. **Önce kapsam (Scope first):** Hedefe dokunan her özellik yapılandırılmış kapsam izin listesini kontrol eder; kapsam boşsa hiçbir işlem çalışmaz.
+2. **Cloudflare ve tgcloud'dan yalnızca pasif / lab-only:** Port taraması, kaba kuvvet (brute force), sömürü (exploitation) veya trafik seli yasaktır. Aktif adımlar yalnızca kendi yerel lab VM'lerinize (Linux / Windows / Android) karşı yürütülür.
+3. **Angajman kuralları (Rules of Engagement):** Nelerin kapsamda olduğu, nelere asla dokunulmayacağı ve bulguların nasıl raporlandığı `bots/<slug>/README.md` içinde açıkça yazılır.
+4. **Gizli kanıtlar:** Bulgular ve yakalanan callback'ler yalnızca admin kimliklerince okunabilir şekilde tutulur, `/forget` ve saklama süresi temizliği ile silinir.
+5. **Denetim kaydı (Audit log):** Hedefe dokunan her eylem (kim, ne, hangi hedef, ne zaman) loglanır ve hız sınırına (`rate limit`) tabidir.
+
+### Değerlendirme ölçütü — 40 puan (20 Workers + 20 tgcloud, ikisi de zorunlu)
+
+| Ölçüt | Workers (20) | tgcloud (20) | Kanıt |
+|---|---:|---:|---|
+| Tasarım: zamanında rezervasyon, problem, diyagram, tehdit modeli, `bot.json` | 3 | 2 | Birleştirilmiş `reserve:` PR'ı, README |
+| Çalışır ve canlı: komutlar çalışıyor, kanıt videosu | 6 | 6 | Video, canlı test |
+| Anlamlı sunucusuz özellikler (Workers ≥ 3, tgcloud ≥ 2) | 4 | 4 | Kod + `bot.json` |
+| Güvenlik kuralları (temel 10 kural + MYO062 için 5 ek kural) | 5 | 5 | İnceleme, testler, videodaki ret senaryosu |
+| Testler + yeşil CI | 2 | 2 | GitHub Checks |
+| Açıklayabilme ("How it works" + inceleme yanıtları) | — | 1 | PR yazışması |
+| **Toplam** | **20** | **20** | |
+
+- **Kabul kapısı:** Eksik kalan yarı kendi 20 puanından **0** alır. Canlı bot + kanıt videosu + yeşil CI olmadan puan verilmez.
+- **Bonus (+4 puana kadar, toplam 40 tavanı aşmaz):** Admin sayfasında Cloudflare Access e-posta politikası, Mini App, `knowledge/` sayfası katkısı, bir sınıf arkadaşının PR'ına nitelikli inceleme veya ayrı PR ile engine düzeltmesi.
+
+### Okuma listesi
+
+Başlamadan önce `knowledge/` rehberlerini okuyun (`knowledge/00-overview.md` – `knowledge/09-pentest-scope.md`).

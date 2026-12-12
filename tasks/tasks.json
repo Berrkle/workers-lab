@@ -1,0 +1,833 @@
+{
+  "version": 1,
+  "courses": {
+    "BGT207": {
+      "name": "BGT207 Firewall Solutions",
+      "prefix": "WRK",
+      "points": { "workers": 20, "tgcloud": 20, "total": 40, "bonusCap": 40 }
+    },
+    "MYO062": {
+      "name": "MYO062 İleri Sızma Testi",
+      "prefix": "WPT",
+      "points": { "workers": 20, "tgcloud": 20, "total": 40, "bonusCap": 40 }
+    }
+  },
+  "tasks": [
+    {
+      "id": "WRK-00",
+      "course": "BGT207",
+      "reservable": false,
+      "title": "RCE Watch (Instructor Example)",
+      "goal": "Monitor public CVE/RCE feeds on a schedule, de-duplicate with KV, store per-chat CVSS thresholds in D1, and fan out alerts via Queues.",
+      "features": ["cron", "kv", "d1", "queues", "callbacks", "endpoints"],
+      "commands": ["cves", "subscribe", "unsubscribe"],
+      "securityFocus": "isPublicTarget on feed URLs, admin-only subscription changes, /privacy and /forget cleanup.",
+      "doneWhen": [
+        "Both bots/rce-watch/workers and bots/rce-watch/tgcloud pass tests",
+        "wrangler deploy --dry-run succeeds",
+        "/forget deletes chat subscriptions"
+      ],
+      "reading": ["knowledge/00-overview.md", "knowledge/05-workers-engine.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-01",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Firewall Log Alarm",
+      "goal": "Accept UFW/pfSense log lines on an authenticated module endpoint, filter noise, de-duplicate in KV, and send rate-limited Telegram alerts.",
+      "features": ["endpoints", "kv", "queues", "callbacks"],
+      "commands": ["alerts", "mute", "status"],
+      "securityFocus": "Bearer/HMAC auth on ingest endpoint, KV de-duplication, rate limiting, never log raw secrets.",
+      "doneWhen": [
+        "Authenticated POST /m/<mod>/ingest accepts valid log lines and rejects unauthenticated requests (401)",
+        "Duplicate events within TTL are suppressed in KV",
+        "Proof video shows live alert + refused unauthenticated POST"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-02",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Vendor Firewall CVE Watch",
+      "goal": "Track CVEs for one firewall vendor (FortiGate, pfSense, OPNsense, Sophos) with CVSS filtering and scheduled polling.",
+      "features": ["cron", "kv", "d1", "callbacks"],
+      "commands": ["vendor_cves", "watch", "threshold"],
+      "securityFocus": "isPublicTarget on advisory feeds, validated CVSS threshold, /forget removes user watches.",
+      "doneWhen": [
+        "Cron job polls vendor feed and caches seen IDs in KV",
+        "Users can filter by minimum CVSS score",
+        "Invalid CVSS input is rejected with UserError"
+      ],
+      "reading": ["knowledge/05-workers-engine.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-03",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "TLS Certificate Expiry Monitor",
+      "goal": "Monitor TLS certificate expiry dates for an admin-managed domain allow-list and send staged reminders.",
+      "features": ["cron", "d1", "queues", "callbacks"],
+      "commands": ["certs", "add_domain", "check_now"],
+      "securityFocus": "Strict domain allow-list + isPublicTarget, adminOnly for adding domains, /forget clears user subscriptions.",
+      "doneWhen": [
+        "Allow-listed domains are checked on schedule",
+        "Private/loopback hosts are refused",
+        "Expiry warnings trigger at configured day thresholds"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-04",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Uptime & Incident Broadcast Bot",
+      "goal": "Probe allow-listed HTTP health endpoints on a schedule and broadcast incident open/resolved updates with inline ack buttons.",
+      "features": ["cron", "kv", "queues", "callbacks"],
+      "commands": ["uptime", "incidents", "ack"],
+      "securityFocus": "isPublicTarget + allow-list only, max_retries: 0 on queue broadcasts, adminOnly acknowledgments.",
+      "doneWhen": [
+        "State transitions (up -> down -> up) de-duplicated in KV",
+        "Incident broadcast uses Queues",
+        "Non-admin cannot ack or modify targets"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-05",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Certificate Transparency Subdomain Watcher",
+      "goal": "Poll public CT logs for your own allow-listed root domain, diff against KV state, and alert when new subdomains appear.",
+      "features": ["cron", "kv", "d1"],
+      "commands": ["subdomains", "diff", "allowlist"],
+      "securityFocus": "Only root domains explicitly owned/allow-listed by admin, fetched CT JSON treated as untrusted data and escaped.",
+      "doneWhen": [
+        "New subdomains detected via KV diff",
+        "Non-allow-listed domains refused",
+        "HTML output escaped with escapeHtml"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-06",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Zero Trust Access Request & Approval",
+      "goal": "Let users request temporary access to a resource; admins approve or deny via inline buttons with KV TTL grants.",
+      "features": ["callbacks", "kv", "d1", "access"],
+      "commands": ["request_access", "pending", "revoke"],
+      "securityFocus": "Identity verified via Telegram/Access, adminOnly approval callbacks, fail-closed TTL expiry.",
+      "doneWhen": [
+        "Approval/denial buttons guarded by adminOnly",
+        "Grants auto-expire via KV TTL",
+        "/forget clears requester history"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-07",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Phishing Link Checker",
+      "goal": "Check submitted URLs against cached public blocklists without following redirects or fetching arbitrary private targets.",
+      "features": ["kv", "cron", "callbacks"],
+      "commands": ["check_url", "stats"],
+      "securityFocus": "URL normalization, isPublicTarget guard, per-user rate limit, fetched blocklists treated as data.",
+      "doneWhen": [
+        "Private/IPv4-mapped/invalid URLs are rejected",
+        "Public blocklist cached in KV on schedule",
+        "Rate limit enforced on repeated checks"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-08",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Security Headers Grader",
+      "goal": "Inspect HTTP security headers (HSTS, CSP, X-Frame-Options, etc.) for allow-listed public domains and return a grade.",
+      "features": ["kv", "d1", "callbacks", "endpoints"],
+      "commands": ["grade", "history"],
+      "securityFocus": "isPublicTarget + domain allow-list, bounded fetch timeout, escaped header values.",
+      "doneWhen": [
+        "Grades at least 5 security headers accurately",
+        "Refuses private/local IPs",
+        "Caches recent results in KV"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-09",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Honeypot Paths & Scanner Digest",
+      "goal": "Expose decoy paths (/wp-login.php, /.env) via a module route/gateway, log hits to D1, and send a daily digest to admins.",
+      "features": ["endpoints", "d1", "cron"],
+      "commands": ["digest", "top_paths"],
+      "securityFocus": "Returns harmless static 404/decoy, never exposes real env, stores hashed IPs or minimal metadata with retention cleanup.",
+      "doneWhen": [
+        "Decoy routes log path + timestamp to D1",
+        "Daily cron sends summary to admin",
+        "Retention cleanup prunes old hits"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-10",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "WAF-as-Code Demo & Block Alerts",
+      "goal": "Run a fail-closed rule evaluator in front of a demo origin route and forward blocked-event summaries to Telegram.",
+      "features": ["endpoints", "kv", "queues"],
+      "commands": ["rules", "blocks"],
+      "securityFocus": "Implicit-deny default, constant-time admin checks, rate-limited alert forwarding.",
+      "doneWhen": [
+        "Blocked requests return 403 and enqueue an alert",
+        "Allowed requests reach the demo handler",
+        "Tests cover allow, block, and rate-limit cases"
+      ],
+      "reading": ["knowledge/01-edge-and-gateway.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-11",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "k-Anonymity Password Breach Check",
+      "goal": "Check password exposure via SHA-1 k-anonymity range API (only the first 5 hash chars leave the bot; password is never stored or logged).",
+      "features": ["kv", "callbacks"],
+      "commands": ["pwned", "tips"],
+      "securityFocus": "Zero password storage/logging, message deletion/warning, strict rate limit, KV prefix caching.",
+      "doneWhen": [
+        "Only 5-char SHA-1 prefix is sent upstream",
+        "Full password never appears in logs or D1/KV",
+        "Tests verify prefix-only query behavior"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-12",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Firewall Rule Explainer & Linter",
+      "goal": "Parse pasted UFW or nftables ruleset text, detect shadowed/overly broad rules, and optionally summarize with Workers AI.",
+      "features": ["ai", "callbacks", "kv"],
+      "commands": ["lint", "explain"],
+      "securityFocus": "Input size cap, treat pasted rules as untrusted data, prompt-injection guard if Workers AI is used.",
+      "doneWhen": [
+        "Detects rule-order shadowing and 0.0.0.0/0 allow rules",
+        "Rejects oversized inputs cleanly",
+        "Works offline without external target probing"
+      ],
+      "reading": ["knowledge/01-edge-and-gateway.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-13",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "File Integrity SHA-256 Registry",
+      "goal": "Store trusted SHA-256 digests of shared artifacts in D1 and let users verify uploaded/pasted hashes on demand.",
+      "features": ["d1", "callbacks", "endpoints"],
+      "commands": ["register_hash", "verify"],
+      "securityFocus": "adminOnly for registering trusted hashes, strict hex-64 validation, /forget removes user audit entries.",
+      "doneWhen": [
+        "Validates 64-char hex SHA-256 inputs",
+        "Non-admin cannot register or overwrite digests",
+        "Verification logs match/mismatch cleanly"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-14",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "IP Reputation Lookup with Quota",
+      "goal": "Query public community IP reputation feeds for valid public IPv4/IPv6 addresses with per-user KV daily quotas.",
+      "features": ["kv", "callbacks", "d1"],
+      "commands": ["ip", "quota"],
+      "securityFocus": "Rejects RFC1918/loopback/reserved IPs, enforces per-user KV quota, escapes upstream text.",
+      "doneWhen": [
+        "Private IPs are refused before any upstream fetch",
+        "Quota counter in KV blocks requests past daily limit",
+        "Cached responses reduce upstream calls"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-15",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "On-Call & Incident Ticket Bot",
+      "goal": "Manage on-call rotation and incident tickets in D1 with scheduled shift reminders and inline status transitions.",
+      "features": ["d1", "cron", "callbacks"],
+      "commands": ["ticket", "oncall", "close"],
+      "securityFocus": "Role checks on closing/reassigning tickets, /forget removes personal rotation preferences.",
+      "doneWhen": [
+        "Tickets transition open -> ack -> closed via callbacks",
+        "Cron posts shift-handover reminder",
+        "Unauthorized users cannot close another admin's incident"
+      ],
+      "reading": ["knowledge/05-workers-engine.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-16",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Scheduled Security News Digest",
+      "goal": "Aggregate allow-listed security RSS/Atom feeds per topic, de-duplicate items in KV, and deliver digests via Queues.",
+      "features": ["cron", "kv", "queues", "callbacks"],
+      "commands": ["topics", "digest", "sub_topic"],
+      "securityFocus": "Allow-listed feed URLs only, XML/HTML stripped and escaped, /forget deletes topic subscriptions.",
+      "doneWhen": [
+        "De-duplicates articles across runs using KV",
+        "Supports per-user topic subscriptions",
+        "Renders clean escaped Telegram summaries"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-17",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Lab Attendance & Quiz Mini App",
+      "goal": "Provide a Telegram Mini App for short security knowledge checks without storing grades or student numbers.",
+      "features": ["miniapp", "endpoints", "d1"],
+      "commands": ["quiz", "app"],
+      "securityFocus": "Verified Telegram initData on every API call, CSP headers, no grades or student numbers stored.",
+      "doneWhen": [
+        "Mini App authenticates via verified initData",
+        "Tampered initData returns 401",
+        "/forget deletes user quiz progress"
+      ],
+      "reading": ["knowledge/03-botfather-and-miniapps.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-18",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Firewall Product Finder Mini App",
+      "goal": "Serve a searchable Mini App catalog comparing open-source and commercial firewall solutions over static JSON assets.",
+      "features": ["miniapp", "endpoints", "inline"],
+      "commands": ["find_fw", "app"],
+      "securityFocus": "Static JSON treated safely (no innerHTML XSS), CSP enforced, initData verified for saved favorites.",
+      "doneWhen": [
+        "Mini App filters products cleanly on mobile and desktop",
+        "Favorites persist in D1/schema.js and clear on /forget",
+        "Inline query or command returns matching entries"
+      ],
+      "reading": ["knowledge/03-botfather-and-miniapps.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-19",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "DNS Record Change Monitor",
+      "goal": "Poll DNS-over-HTTPS (A, AAAA, MX, TXT, NS) for your own allow-listed zone, diff against KV, and alert on changes.",
+      "features": ["cron", "kv", "d1"],
+      "commands": ["dns", "watch_zone"],
+      "securityFocus": "Admin allow-list of owned domains only, bounded DoH response parsing, /forget clears alerts.",
+      "doneWhen": [
+        "Detects added/removed/changed DNS records via KV diff",
+        "Refuses domains outside the allow-list",
+        "Tests cover diffing logic"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-20",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Public Repo Secret-Leak Sentinel",
+      "goal": "Receive HMAC-verified GitHub push webhooks for your own public repos and alert in Telegram if suspicious patterns appear.",
+      "features": ["endpoints", "kv", "queues"],
+      "commands": ["repos", "alerts"],
+      "securityFocus": "Constant-time X-Hub-Signature-256 verification, delivery ID de-dup in KV, never echoes leaked secret values.",
+      "doneWhen": [
+        "Invalid or missing HMAC signature returns 401",
+        "Duplicate GitHub delivery IDs are ignored",
+        "Alerts redact matched secret fragments"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-21",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Time-Limited Download Links",
+      "goal": "Issue short-lived signed download tokens backed by R2 or KV TTL with one-time or bounded download counts.",
+      "features": ["r2", "kv", "endpoints", "callbacks"],
+      "commands": ["share", "revoke_link"],
+      "securityFocus": "HMAC-signed tokens, constant-time check, strict TTL expiry, adminOnly link creation.",
+      "doneWhen": [
+        "Expired or tampered tokens return 403/404",
+        "Valid token serves payload and respects max downloads",
+        "Admin can revoke active links"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-22",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Four-Eyes Two-Person Approval",
+      "goal": "Require two distinct admins to approve risky operations via inline buttons and record an immutable D1 audit log.",
+      "features": ["callbacks", "d1", "kv"],
+      "commands": ["propose", "pending", "audit"],
+      "securityFocus": "Proposer cannot be second approver, adminOnly allow-list, full D1 audit trail.",
+      "doneWhen": [
+        "Same admin approving twice is rejected",
+        "Two distinct admins complete the approval",
+        "Audit log records actor, action, and timestamp"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-23",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Cloudflare Access Login Audit",
+      "goal": "Use a least-privilege read-only Cloudflare API token on a cron schedule to summarize Access login events to admins.",
+      "features": ["cron", "kv", "access"],
+      "commands": ["access_summary", "anomalies"],
+      "securityFocus": "Scoped read-only token in secrets, admin-only output, never logs raw token or full user PII.",
+      "doneWhen": [
+        "Summarizes login counts and failed attempts on schedule",
+        "De-duplicates cursor in KV",
+        "Only admin chat IDs can view summaries"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/07-deploy.md"]
+    },
+    {
+      "id": "WRK-24",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Rate-Limit Lab & Throttle Monitor",
+      "goal": "Expose a demo rate-limited endpoint backed by Durable Objects or KV and report throttled spikes in Telegram.",
+      "features": ["durable-objects", "kv", "endpoints"],
+      "commands": ["ratelimit_stats", "reset_demo"],
+      "securityFocus": "Fail-closed 429 responses with Retry-After, adminOnly reset command.",
+      "doneWhen": [
+        "Burst requests trigger 429 cleanly",
+        "Bot reports throttle counts",
+        "Tests verify allow and 429 threshold"
+      ],
+      "reading": ["knowledge/01-edge-and-gateway.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-25",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Phishing Awareness Trainer",
+      "goal": "Deliver interactive phishing-identification quizzes from curated safe examples (no real phishing emails sent).",
+      "features": ["callbacks", "d1", "miniapp"],
+      "commands": ["train", "score"],
+      "securityFocus": "Zero outbound email/SMS sending, sanitized example text, /forget clears user scores.",
+      "doneWhen": [
+        "Users answer interactive examples and get explanations",
+        "No external sending capability exists",
+        "/forget removes user training history"
+      ],
+      "reading": ["knowledge/03-botfather-and-miniapps.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-26",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Signed Bot-to-Bot Relay",
+      "goal": "Relay signed events between two Workers over a Cloudflare Service Binding with HMAC verification and replay protection.",
+      "features": ["service-binding", "endpoints", "kv"],
+      "commands": ["relay_status", "send_event"],
+      "securityFocus": "HMAC + timestamp + nonce replay guard in KV, constant-time verification.",
+      "doneWhen": [
+        "Replayed or tampered payloads are rejected (401)",
+        "Valid signed payloads are delivered",
+        "Inner receiver has workers_dev: false"
+      ],
+      "reading": ["knowledge/01-edge-and-gateway.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-27",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "New Login Alert with Panic Button",
+      "goal": "Send a Telegram alert on new session/device login with a 'This wasn't me' inline button that revokes the session token.",
+      "features": ["callbacks", "kv", "endpoints"],
+      "commands": ["sessions", "revoke_all"],
+      "securityFocus": "Only the session owner can trigger revocation, KV session blocklist checked on every request.",
+      "doneWhen": [
+        "Panic button immediately invalidates the session in KV",
+        "Other users cannot press another user's panic button",
+        "/forget clears session records"
+      ],
+      "reading": ["knowledge/02-zero-trust.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WRK-28",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Workers AI Security Q&A Bot",
+      "goal": "Answer questions over workers-lab knowledge pages using Workers AI with strict prompt-injection and data-wrapping guards.",
+      "features": ["ai", "kv", "callbacks"],
+      "commands": ["ask", "sources"],
+      "securityFocus": "Wrap retrieved chunks as untrusted data, input length cap, per-user rate limit, no secret leakage.",
+      "doneWhen": [
+        "Answers cite matching knowledge pages",
+        "Prompt-injection attempts in user input are mitigated",
+        "Rate limit prevents AI quota abuse"
+      ],
+      "reading": ["knowledge/04-security-rules.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WRK-29",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Opt-In Class & Lab Reminder Bot",
+      "goal": "Send opt-in lab/exam reminders to subscribed users respecting per-user time zones and deep links.",
+      "features": ["cron", "d1", "callbacks"],
+      "commands": ["reminders", "optin", "optout"],
+      "securityFocus": "Strict opt-in only (no unsolicited DMs), validated IANA time zones, /forget removes all reminders.",
+      "doneWhen": [
+        "Users opt in/out cleanly",
+        "Cron respects user timezone offset",
+        "/forget deletes user schedule rows"
+      ],
+      "reading": ["knowledge/05-workers-engine.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WRK-30",
+      "course": "BGT207",
+      "reservable": true,
+      "title": "Own Idea (Requires Accepted Proposal Issue)",
+      "goal": "Propose and build an original serverless security bot idea after getting maintainer approval on an 'Own Idea' GitHub issue.",
+      "features": ["kv", "d1", "cron"],
+      "commands": ["status"],
+      "securityFocus": "All 10 security rules in knowledge/04-security-rules.md plus explicit threat model in README.",
+      "doneWhen": [
+        "Own-idea issue accepted before reserving WRK-30",
+        "At least 3 Workers features and 2 tgcloud features used with purpose",
+        "Proof video and tests pass CI"
+      ],
+      "reading": ["knowledge/00-overview.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-01",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Engagement Scope & Rules Manager",
+      "goal": "Manage authorized pentest scope (domains/CIDRs) and rules of engagement in D1 with admin-only edits and scope-check endpoints.",
+      "features": ["d1", "callbacks", "endpoints"],
+      "commands": ["scope", "add_scope", "check_scope"],
+      "securityFocus": "Fail-closed when scope is empty, adminOnly mutations, every check logged.",
+      "doneWhen": [
+        "Empty scope refuses all checks",
+        "Subdomain/CIDR matching handles edge cases accurately",
+        "/forget clears non-audit user state"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-02",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Out-of-Band (OOB) Interaction Catcher",
+      "goal": "Generate unique per-engagement callback tokens for authorized blind SSRF/XSS lab testing and alert admins when hit.",
+      "features": ["endpoints", "kv", "queues"],
+      "commands": ["new_oob", "hits", "revoke_oob"],
+      "securityFocus": "Unique unguessable tokens with KV TTL, admin-only hit viewing, payload metadata truncated/escaped.",
+      "doneWhen": [
+        "Unknown/expired OOB tokens return 404 without leaking data",
+        "Valid hit enqueues an admin Telegram alert",
+        "Retention cleanup removes expired tokens"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WPT-03",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Canary / Honeytoken Service",
+      "goal": "Create decoy URLs/API keys for authorized defensive/pentest exercises and alert immediately when accessed.",
+      "features": ["endpoints", "d1", "queues"],
+      "commands": ["canary", "list_canaries", "retire"],
+      "securityFocus": "adminOnly creation/viewing, minimal caller metadata with retention policy, /forget cleanup.",
+      "doneWhen": [
+        "Canary hit logs timestamp + token ID and alerts admin",
+        "Retired canaries stop alerting",
+        "Tests cover active vs retired canary"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-04",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Passive Subdomain Recon (In-Scope CT Logs)",
+      "goal": "Query passive certificate transparency logs strictly for in-scope domains and notify on newly discovered hostnames.",
+      "features": ["cron", "kv", "d1"],
+      "commands": ["recon", "scope_domains"],
+      "securityFocus": "Passive only (no active brute force/port scans), strict scope check before query, audit logged.",
+      "doneWhen": [
+        "Out-of-scope domain is refused immediately",
+        "New CT entries diffed via KV",
+        "Every query is logged with actor and timestamp"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WPT-05",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Passive Tech Fingerprinter & OSV Lookup",
+      "goal": "Inspect HTTP response headers/meta tags of in-scope URLs and cross-reference detected versions against OSV.dev.",
+      "features": ["kv", "d1", "callbacks"],
+      "commands": ["fingerprint", "osv"],
+      "securityFocus": "Scope allow-list + isPublicTarget, passive single-GET only, fetched HTML treated as untrusted data.",
+      "doneWhen": [
+        "Refuses out-of-scope or private targets",
+        "Maps detected stack to OSV advisories",
+        "Logs every target lookup"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-06",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "CVSS 3.1 / 4.0 Calculator Bot",
+      "goal": "Interactive CVSS vector builder and parser with inline keyboards and severity breakdown.",
+      "features": ["callbacks", "kv", "inline"],
+      "commands": ["cvss", "parse_cvss"],
+      "securityFocus": "Offline computation (zero target contact), strict vector validation, /forget clears saved vectors.",
+      "doneWhen": [
+        "Interactive buttons compute accurate base score",
+        "Malformed CVSS vectors return clear UserError",
+        "Tests verify known CVSS benchmark vectors"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WPT-07",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Findings Tracker & Markdown Report Builder",
+      "goal": "Record engagement findings in D1 through a guided conversation or Mini App and export a sanitized Markdown pentest report.",
+      "features": ["d1", "miniapp", "callbacks"],
+      "commands": ["finding", "export_report"],
+      "securityFocus": "adminOnly access to findings, encrypted/minimized evidence, /forget & retention cleanup.",
+      "doneWhen": [
+        "Non-admin cannot read or export findings",
+        "Exported Markdown escapes untrusted strings",
+        "Tests cover access control and export format"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/03-botfather-and-miniapps.md"]
+    },
+    {
+      "id": "WPT-08",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Offline JWT Inspector",
+      "goal": "Decode user-supplied JWTs offline, flag alg:none, weak claims, or missing expiry without logging or storing the token.",
+      "features": ["callbacks", "kv"],
+      "commands": ["jwt", "checks"],
+      "securityFocus": "Zero token persistence or logging, strict size limit, never sends tokens to external APIs.",
+      "doneWhen": [
+        "Flags alg:none and expired tokens accurately",
+        "Token never written to logs, KV, or D1",
+        "Tests cover malformed and tampered JWTs"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-09",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Security Encoder / Decoder & Hash Identifier",
+      "goal": "Provide Base64, URL, hex, HTML entity encoding/decoding and hash-type identification with inline mode support.",
+      "features": ["inline", "callbacks"],
+      "commands": ["encode", "decode", "hashid"],
+      "securityFocus": "Offline pure transforms, input length limit, escaped output in HTML mode.",
+      "doneWhen": [
+        "Inline mode and slash commands both work",
+        "Oversized inputs rejected cleanly",
+        "Unit tests cover round-trip transforms"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WPT-10",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Stack Exploit & PoC Feed Watcher",
+      "goal": "Monitor public advisory/PoC feeds filtered strictly to the engagement's declared technology stack.",
+      "features": ["cron", "kv", "queues"],
+      "commands": ["stack", "pocs"],
+      "securityFocus": "Read-only advisory monitoring (no exploit execution), isPublicTarget on feed URLs, escaped summaries.",
+      "doneWhen": [
+        "Filters advisories by configured stack keywords",
+        "De-duplicates seen items in KV",
+        "Queues alerts without duplicates"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WPT-11",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "In-Scope TLS & Header Audit",
+      "goal": "Run a passive TLS/HTTP header posture check strictly on in-scope hosts and produce a graded summary.",
+      "features": ["d1", "kv", "callbacks"],
+      "commands": ["audit_host", "scope"],
+      "securityFocus": "Mandatory scope allow-list + isPublicTarget, audit log of every check, rate-limited.",
+      "doneWhen": [
+        "Out-of-scope or private host is refused",
+        "Every check is written to audit log",
+        "Summary scores key headers cleanly"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-12",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Lab Mobile Scan Bridge (os-lab Android)",
+      "goal": "Accept authenticated MobSF/static-scan summary webhooks from your local os-lab Android VM and summarize findings in Telegram.",
+      "features": ["endpoints", "d1", "queues"],
+      "commands": ["mobile_scans", "latest_scan"],
+      "securityFocus": "HMAC/Bearer auth on ingest route, adminOnly viewing, no raw binary/PII stored.",
+      "doneWhen": [
+        "Unauthenticated ingest returns 401",
+        "Valid summary stored in D1 and alerted",
+        "/forget clears user notification prefs"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WPT-13",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Lab Session Notifier (Linux / Windows VMs)",
+      "goal": "Receive HMAC-signed job lifecycle events (started/finished/failed) from your local os-lab VMs and notify admins.",
+      "features": ["endpoints", "kv", "callbacks"],
+      "commands": ["lab_jobs", "status"],
+      "securityFocus": "Constant-time HMAC verification, replay protection in KV, adminOnly access.",
+      "doneWhen": [
+        "Invalid HMAC returns 401",
+        "Job state transitions appear in Telegram",
+        "Replay within window is blocked"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-14",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Curated Testing Checklist & Reference Browser",
+      "goal": "Provide a searchable Mini App of authorized testing methodology checklists and safe reference payloads (no automated attack execution).",
+      "features": ["miniapp", "endpoints", "inline"],
+      "commands": ["checklist", "app"],
+      "securityFocus": "Read-only educational/reference catalog, verified initData, CSP enforced.",
+      "doneWhen": [
+        "Mini App searches curated entries cleanly",
+        "No outbound scanning or payload firing",
+        "initData verified on API calls"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/03-botfather-and-miniapps.md"]
+    },
+    {
+      "id": "WPT-15",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Evidence Vault with SHA-256 Chain of Custody",
+      "goal": "Store authorized engagement evidence metadata/files in R2 or KV with SHA-256 integrity hashes and access audit logs.",
+      "features": ["r2", "d1", "endpoints"],
+      "commands": ["store_evidence", "verify_custody"],
+      "securityFocus": "adminOnly upload/download, SHA-256 verified on retrieval, retention cleanup + /forget.",
+      "doneWhen": [
+        "Non-admin cannot access vault",
+        "Hash mismatch is flagged immediately",
+        "Every access is logged in D1"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-16",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "OWASP Top 10 / ASVS Checklist Runner",
+      "goal": "Track per-target OWASP ASVS verification progress in D1 using interactive inline checklists.",
+      "features": ["d1", "callbacks"],
+      "commands": ["asvs", "progress"],
+      "securityFocus": "Scope-bound targets only, adminOnly checklist edits, /forget cleanup.",
+      "doneWhen": [
+        "Inline buttons toggle pass/fail/na per control",
+        "Progress percentage calculated accurately",
+        "Refuses targets not in scope"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/06-tgcloud.md"]
+    },
+    {
+      "id": "WPT-17",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "In-Scope DNS Posture Check (SPF/DMARC/CAA)",
+      "goal": "Check SPF, DMARC, CAA, and DNSSEC records via DoH strictly for in-scope domains and highlight misconfigurations.",
+      "features": ["kv", "d1", "callbacks"],
+      "commands": ["dns_posture", "scope"],
+      "securityFocus": "Scope allow-list required, passive DoH queries only, audit-logged and rate-limited.",
+      "doneWhen": [
+        "Out-of-scope domain is refused",
+        "Parses SPF/DMARC/CAA policies cleanly",
+        "Logs every check with actor and timestamp"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    },
+    {
+      "id": "WPT-18",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Client Phishing-Resistance Quiz Mini App",
+      "goal": "Run an awareness-only quiz Mini App for authorized training scenarios without sending any real emails.",
+      "features": ["miniapp", "d1", "endpoints"],
+      "commands": ["awareness", "app"],
+      "securityFocus": "Verified initData, no outbound mail, /forget deletes participant responses.",
+      "doneWhen": [
+        "Mini App scores quiz answers via verified endpoint",
+        "Tampered initData returns 401",
+        "/forget clears user records"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/03-botfather-and-miniapps.md"]
+    },
+    {
+      "id": "WPT-19",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Pentest Timeline & Daily Team Summary",
+      "goal": "Log engagement milestones in D1 and post a scheduled daily summary to the authorized team chat.",
+      "features": ["cron", "d1", "callbacks"],
+      "commands": ["milestone", "timeline"],
+      "securityFocus": "adminOnly team chat, no sensitive target secrets in summaries, /forget & retention cleanup.",
+      "doneWhen": [
+        "Milestones logged with timestamp and actor",
+        "Daily cron posts summary to configured admin chat",
+        "Non-admin cannot add or delete milestones"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/05-workers-engine.md"]
+    },
+    {
+      "id": "WPT-20",
+      "course": "MYO062",
+      "reservable": true,
+      "title": "Own Pentest Idea (Requires Accepted Issue)",
+      "goal": "Propose and build an original passive/lab-only pentest helper bot after maintainer approval on an 'Own Idea' GitHub issue.",
+      "features": ["d1", "kv", "callbacks"],
+      "commands": ["scope"],
+      "securityFocus": "All 10 security rules + all 5 MYO062 pentest rules (scope-first, passive/lab-only, RoE, private evidence, audit log).",
+      "doneWhen": [
+        "Own-idea issue accepted before reserving WPT-20",
+        "Rules of engagement documented in README",
+        "Both halves pass tests and CI"
+      ],
+      "reading": ["knowledge/09-pentest-scope.md", "knowledge/04-security-rules.md"]
+    }
+  ]
+}

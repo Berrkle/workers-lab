@@ -19,6 +19,7 @@
     "validate": "node scripts/validate.mjs",
     "scan-secrets": "node scripts/scan-secrets.mjs",
     "catalog": "node scripts/catalog.mjs",
+    "tasks": "node scripts/tasks.mjs",
     "new-bot": "node scripts/new-bot.mjs",
     "check": "npm run typecheck && npm test && npm run validate && npm run scan-secrets"
   },
