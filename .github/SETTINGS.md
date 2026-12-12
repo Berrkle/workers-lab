@@ -6,7 +6,7 @@ Run these commands only after creating `keyvanarasteh/workers-lab` and pushing `
 
 ```sh
 gh repo edit keyvanarasteh/workers-lab \
-  --description "BGT207 & MYO062 project lab: build a Telegram bot on Cloudflare Workers and Telegram Serverless" \
+  --description "Open-source lab for building secure Telegram bots on Cloudflare Workers and Telegram Serverless" \
   --homepage "https://workers.qrofessor.com" \
   --add-topic cloudflare-workers \
   --add-topic telegram-bot \
@@ -14,7 +14,7 @@ gh repo edit keyvanarasteh/workers-lab \
   --add-topic zero-trust \
   --add-topic typescript \
   --add-topic security \
-  --add-topic istinye-university
+  --add-topic open-source
 ```
 
 ## 2. `master` Branch Protection
