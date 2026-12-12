@@ -10,7 +10,9 @@
     "workers-engine-tgcloud",
     "reference/*",
     "bots/*/workers",
-    "bots/*/tgcloud"
+    "bots/*/tgcloud",
+    "lab/hub/workers",
+    "lab/hub/tgcloud"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>workers-lab Hub</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>workers-lab</h1>
+      <p class="sub">Cloudflare Workers + Telegram Serverless Catalog</p>
+    </div>
+    <span id="state-pill" class="pill">Loading…</span>
+  </header>
+
+  <main>
+    <section class="card" id="progress-card">
+      <h2>My Progress</h2>
+      <p id="progress-text" class="muted">Connecting to session…</p>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2>Task Catalog</h2>
+        <div class="filters">
+          <button data-course="ALL" class="active">All</button>
+          <button data-course="BGT207">BGT207</button>
+          <button data-course="MYO062">MYO062</button>
+        </div>
+      </div>
+      <input id="search" type="search" placeholder="Filter by ID or title (e.g. WRK-03, TLS)…" />
+      <ul id="catalog-list" class="list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Getting Started</h2>
+      <ol class="steps">
+        <li>Pick an available ID above and open a <code>reserve: &lt;ID&gt;</code> PR.</li>
+        <li>Run <code>npm run new-bot -- &lt;slug&gt; --id &lt;ID&gt;</code> to scaffold both halves.</li>
+        <li>Test locally with <code>npm run check</code> and deploy with two separate BotFather tokens.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

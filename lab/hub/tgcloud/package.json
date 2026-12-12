@@ -1,0 +1,11 @@
+{
+  "name": "@workers-lab/hub-tgcloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "push": "npx tgcloud push",
+    "migrate": "npx tgcloud migrate",
+    "status": "npx tgcloud status",
+    "diff": "npx tgcloud diff"
+  }
+}

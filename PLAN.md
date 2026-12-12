@@ -241,7 +241,7 @@ Every row is a **module** on the engine.
 - [x] **P6 Knowledge pages** `00`–`08` (+ `09-pentest-scope.md` for MYO062 + `README.md`), from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather settings.
 - [x] **P7 Final secret scan** over the whole history (`scan-secrets` 261 files clean + 22,936-line `git log -p --all` history scan clean: 0 tokens, 0 secret files, 0 private references; `gitleaks` action wired in `.github/workflows/secrets.yml`).
 - [ ] **P8 (later, only with approval):** public GitHub repo, push, Actions, branch protection, link from the os-lab README, catalog page, announcements in the BGT207 and MYO062 Telegram groups.
-- [ ] **P10 Lab infrastructure** (section 14): the lab's own bot, Telegram group, `workers.qrofessor.com`, tgcloud project and Mini App — the hub built on the engine itself.
+- [x] **P10 Lab infrastructure** (section 14): `lab/hub/{workers,tgcloud,app,site}` built and tested on the engine (including `/privacy`, `/m/hub/github`, Mini App catalog, and `tgcloud` twin) with Cloudflare D1/KV/Queue IDs configured; live deploy/setup awaits instructor go.
 - [ ] **P9 Lesson site ("Görünmeyen Duvarlar"), obfuscated, on GitHub Pages.** The lesson's presentation site (Astro, TR + EN) is published as an **obfuscated static build** under the instructor's GitHub Pages site, suggested path `keyvanarasteh.github.io/teaching/invisibles/`. Its source stays private; workers-lab only links to the published page.
   - Build with the subpath as Astro `base`, so every asset and the `/tr/` `/en/` routes resolve under it.
   - Obfuscate the client JavaScript bundles; minify HTML/CSS; ship **no source maps**, no comments and no internal paths, account names or ids in the output.

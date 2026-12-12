@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workers-lab-hub",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "workers-lab-hub",
+      "database_id": "cf651125-38f9-47d2-a0ae-7923477c12ab"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "565411ca7c6f4ba492f117bc6ac7ba52"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "queue": "workers-lab-hub-tasks",
+        "binding": "TASKS"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "workers-lab-hub-tasks",
+        "max_retries": 0
+      }
+    ]
+  },
+  "assets": {
+    "directory": "../app",
+    "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": ["0 9 * * *", "0 */12 * * *"]
+  },
+  "vars": {
+    "DEFAULT_LOCALE": "en",
+    "HUB_BOT_USERNAME": "qworkersbot",
+    "HUB_BASE_URL": "https://workers.qrofessor.com",
+    "GITHUB_REPO": "keyvanarasteh/workers-lab"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "workers-lab-hub-tgcloud",
+  "entry": "tgcloud",
+  "schedules": [
+    { "cron": "0 */6 * * *", "task": "refreshCatalog" }
+  ]
+}

@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light dark;
+  --bg: #0b1220;
+  --card: #131c31;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --border: #1e293b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 1rem;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+h1 { margin: 0; font-size: 1.4rem; }
+h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.sub { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.85rem; }
+.pill { font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 999px; background: var(--card); border: 1px solid var(--border); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.filters button {
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.3rem 0.6rem; cursor: pointer; font-size: 0.8rem;
+}
+.filters button.active { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+input[type="search"] {
+  width: 100%; padding: 0.55rem 0.75rem; margin: 0.6rem 0; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+}
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; }
+.item {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+  padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: rgba(15,23,42,0.45);
+}
+.item-title { font-weight: 600; font-size: 0.9rem; }
+.item-meta { color: var(--muted); font-size: 0.78rem; margin-top: 0.15rem; }
+.reserve-link { color: var(--accent); text-decoration: none; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.muted { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.steps { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; color: var(--muted); display: grid; gap: 0.35rem; }
+code { color: var(--accent); }

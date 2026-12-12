@@ -19,6 +19,8 @@ function findTestDirs() {
   const candidates = [
     join(root, 'workers-engine'),
     join(root, 'workers-engine-tgcloud'),
+    join(root, 'lab', 'hub', 'workers'),
+    join(root, 'lab', 'hub', 'tgcloud'),
   ];
   for (const parent of ['reference', 'bots']) {
     const p = join(root, parent);
