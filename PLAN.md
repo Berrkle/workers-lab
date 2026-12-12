@@ -10,8 +10,9 @@
 | `lat.md` knowledge graph | **done** — 10 nodes (`lat check` green) | `e2641ad` |
 | P1 workers-engine | **done** — stage 1 + stage 2 (29/29 tests, `scripts/test.mjs`, `scripts/setup.mjs`, Mini App optional reminders, `workers-engine/README.md`, `bots/_template/workers/` dry-run green) | `55545bc`, `5708853` |
 | `.github/` templates & P8 settings | **done** — PR/issue templates, CODEOWNERS, Dependabot, CI `check`, P8 `SETTINGS.md`, `.local-setup/` git-ignored | `37174ce`, `77a16e2`, `54613be` |
-| P2 rce-watch & gateway | **done** — sanitized `reference/rce-watch/` & `reference/gateway/`, ported `bots/rce-watch/workers/` (`WRK-00`), 42/42 tests + 3 `wrangler deploy --dry-run` green (live alert test awaits throwaway bot token) | P2 |
-| P3–P10 | not started (P10 = lab infrastructure, section 14) | — |
+| P2 rce-watch & gateway | **done** — sanitized `reference/rce-watch/` & `reference/gateway/`, ported `bots/rce-watch/workers/` (`WRK-00`), 42/42 tests + 3 `wrangler deploy --dry-run` green (live alert test awaits throwaway bot token) | `974b3b7` |
+| P3 workers-engine-tgcloud | **done** — `workers-engine-tgcloud/` (`lib/`, `handlers/`, `endpoints/`, `tasks/`, `schema.js`, `app/`), `bots/_template/tgcloud/`, `bots/rce-watch/tgcloud/`, 51/51 tests green (one live `tgcloud push` awaits instructor go + test bot token) | P3 |
+| P4–P10 | not started (P10 = lab infrastructure, section 14) | — |
 
 What stage 1 delivered: `createWorker` / `createBot` / `defineModule`; the built-in `basics` module (generated `/help`, new `/privacy` and `/forget`); the optional `reminders` module as the in-engine example of the whole contract; admin routes behind `ADMIN_TOKEN`; PIN sign-in through a verified Access JWT; `allowed_updates` computed from the bot; SSRF guard `isPublicTarget`; merged schema `0001_engine.sql`. History holds no private names (checked with grep over `git log -p`).
 
@@ -234,7 +235,7 @@ Every row is a **module** on the engine.
 - [x] **P0 Governance:** README, LICENSE, CONTRIBUTING, CoC, SECURITY, AGENTS/CLAUDE, `.gitignore`, `.editorconfig`, `.nvmrc`, root workspaces.
 - [x] **P1 workers-engine** — stage 1 (`55545bc`) + stage 2 done (`npm run check` 29/29, `bots/_template/workers/` `wrangler deploy --dry-run` green; `wrangler dev` local loop deferred until `workerd` postinstall is approved).
 - [x] **P2 rce-watch:** `reference/rce-watch/` and `reference/gateway/` sanitized, `bots/rce-watch/workers/` (`WRK-00`) ported, `npm run check` (42/42) and all three `wrangler deploy --dry-run` builds green. Live alert test awaits a throwaway test bot token.
-- [ ] **P3 workers-engine-tgcloud:** template + `lib/` helpers + the same `/privacy`/`/forget`. **Check:** `npx tgcloud run handlers/message …` locally, then one live push to a test bot (needs your go and a test bot).
+- [x] **P3 workers-engine-tgcloud:** `workers-engine-tgcloud/` (`lib/`, `handlers/`, `endpoints/`, `tasks/`, `schema.js`, `app/`), `bots/_template/tgcloud/`, `bots/rce-watch/tgcloud/`, `npm run check` (51/51) green. Live `tgcloud push` awaits instructor go + second test bot token.
 - [ ] **P4 Schemas, scripts, CI:** `bot.schema.json`, `reservation.schema.json`, `validate`, `scan-secrets`, `changed-bots`, `engine-guard`, `catalog`, `new-bot`; workflows; PR/issue templates; CODEOWNERS; Dependabot. **Check:** `rce-watch` passes; a module with a fake token, or one that edits `workers-engine/`, fails.
 - [ ] **P5 Tasks + brief:** `tasks.json` → `TASKS.md` (BGT207 `WRK-xx` and MYO062 `WPT-xx`, section 13); Turkish brief (CONTRIBUTING course sections + `knowledge/`); both rubrics. The grading sheets stay in the instructor's private records, not here.
 - [ ] **P6 Knowledge pages** `00`–`08` (+ `09-pentest-scope.md` for MYO062), from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather screenshots.

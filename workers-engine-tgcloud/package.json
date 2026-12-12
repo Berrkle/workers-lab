@@ -1,0 +1,13 @@
+{
+  "name": "@workers-lab/engine-tgcloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram Serverless (tgcloud) engine layout, plain-JS safety helpers, Mini App CSP, and privacy/forget handlers.",
+  "scripts": {
+    "push": "npx tgcloud push",
+    "migrate": "npx tgcloud migrate",
+    "status": "npx tgcloud status",
+    "diff": "npx tgcloud diff"
+  }
+}

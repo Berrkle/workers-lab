@@ -8,7 +8,7 @@
     "github": "keyvanarasteh"
   },
   "summary": "CVE and RCE advisory watcher on Cloudflare Workers with KV de-duplication, D1 subscriptions, cron polling, queue alerts, and Mini App endpoint.",
-  "platforms": ["workers"],
+  "platforms": ["workers", "tgcloud"],
   "features": ["kv", "d1", "queues", "cron", "callbacks", "endpoints"],
   "commands": ["cves", "subscribe", "unsubscribe"],
   "dataStored": [

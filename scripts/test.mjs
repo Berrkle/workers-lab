@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Unit test runner across all workspaces.
- * Bundles each workspace's `tests/*.test.ts` with esbuild into `$TMPDIR/workers-lab-tests`
- * (or `.wrangler/tests` when `TMPDIR` is unset) and runs `node --test`.
+ * Bundles `*.test.ts` with esbuild into `$TMPDIR/workers-lab-tests`
+ * (or `.wrangler/tests` when `TMPDIR` is unset), and runs all `*.test.{ts,mjs}` via `node --test`.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -39,15 +39,17 @@ function findTestDirs() {
   return dirs;
 }
 
-const files = [];
+const tsFiles = [];
+const mjsFiles = [];
 for (const dir of findTestDirs()) {
   for (const name of readdirSync(dir)) {
-    if (name.endsWith('.test.ts')) files.push(join(dir, name));
+    if (name.endsWith('.test.ts')) tsFiles.push(join(dir, name));
+    else if (name.endsWith('.test.mjs')) mjsFiles.push(join(dir, name));
   }
 }
 
-if (files.length === 0) {
-  console.log('No *.test.ts files found.');
+if (tsFiles.length === 0 && mjsFiles.length === 0) {
+  console.log('No test files found.');
   process.exit(0);
 }
 
@@ -58,7 +60,7 @@ const run = (cmd, args) => spawnSync(cmd, args, { cwd: root, stdio: 'inherit' })
 const esbuildBin = join(root, 'node_modules', '.bin', 'esbuild');
 
 const built = [];
-for (const file of files) {
+for (const file of tsFiles) {
   const rel = relative(root, file).replace(/\.ts$/, '.mjs');
   const outfile = join(outBase, rel);
   mkdirSync(dirname(outfile), { recursive: true });
@@ -74,4 +76,4 @@ for (const file of files) {
   built.push(outfile);
 }
 
-process.exit(run(process.execPath, ['--test', ...built]));
+process.exit(run(process.execPath, ['--test', ...built, ...mjsFiles]));

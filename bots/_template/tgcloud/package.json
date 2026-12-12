@@ -1,0 +1,11 @@
+{
+  "name": "@workers-lab/bot-template-tgcloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "push": "npx tgcloud push",
+    "migrate": "npx tgcloud migrate",
+    "status": "npx tgcloud status",
+    "diff": "npx tgcloud diff"
+  }
+}
