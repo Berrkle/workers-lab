@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IDENTITY_HEADER, evaluate, hex, hmacSha256, type RequestFacts } from '../packages/edge/src/index';
-import { botIdOf, verifyTelegramLogin } from '../workers/telegram/src/web/login';
-import { newLinkCode, newToken, normalizeLinkCode } from '../workers/telegram/src/web/sessions';
-import { resolveCaller } from '../workers/telegram/src/web/caller';
-import { logout, pinLink, pinLogin } from '../workers/telegram/src/web/auth';
-import type { Env } from '../workers/telegram/src/env';
-import { audienceFor, isOwner, rules, sameOriginWrite } from '../workers/gateway/src/rules';
-import type { Env as GatewayEnv } from '../workers/gateway/src/env';
+import { hex, hmacSha256 } from '../src/edge/index';
+import { botIdOf, verifyTelegramLogin } from '../src/web/login';
+import { newLinkCode, newToken, normalizeLinkCode } from '../src/web/sessions';
+import { resolveCaller } from '../src/web/caller';
+import { logout, pinLink, pinLogin } from '../src/web/auth';
+import { accessEmail } from '../src/web/access';
+import type { Env } from '../src/env';
 import { fakeDb } from './fixtures/telegram';
-import { locales } from '../workers/telegram/src/app/locales';
+import { createBot } from '../src/engine/bot';
+import { basics } from '../src/modules/basics';
 
 const TOKEN = '123456:test-token-not-real';
 
@@ -54,9 +54,32 @@ test('bot id, tokens and link codes', () => {
   assert.equal(normalizeLinkCode(12345678), null);
 });
 
-const env = (db = fakeDb()) => ({ TELEGRAM_BOT_TOKEN: TOKEN, DB: db as unknown as D1Database } as unknown as Env);
+const env = (db = fakeDb(), extra: Partial<Env> = {}) =>
+  ({ TELEGRAM_BOT_TOKEN: TOKEN, DB: db as unknown as D1Database, ...extra } as unknown as Env);
 const ctx = { waitUntil() {}, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
 const req = (path: string, init: RequestInit = {}) => new Request(`https://wall.example.com${path}`, init);
+
+const b64u = (b: ArrayBuffer | Uint8Array | string) => {
+  const bytes = typeof b === 'string' ? new TextEncoder().encode(b) : b instanceof Uint8Array ? b : new Uint8Array(b);
+  let s = '';
+  for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+async function makeAccessFixture(teamDomain = 'test-team.cloudflareaccess.com', aud = 'pin-aud') {
+  const kp = (await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  const jwk = { ...(await crypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' };
+  const signJwt = async (email: string) => {
+    const h = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1' }));
+    const p = b64u(JSON.stringify({ iss: `https://${teamDomain}`, aud, exp: Math.floor(Date.now() / 1000) + 300, sub: 'u1', email }));
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(`${h}.${p}`));
+    return `${h}.${p}.${b64u(sig)}`;
+  };
+  return { jwk, signJwt, teamDomain, aud };
+}
 
 test('resolveCaller: the header decides, never the body', async () => {
   await assert.rejects(resolveCaller(req('/tg/api/getProfile'), env()), /Sign in required/);
@@ -64,61 +87,60 @@ test('resolveCaller: the header decides, never the body', async () => {
   await assert.rejects(resolveCaller(req('/tg/api/getProfile', { headers: { authorization: 'tma hash=00' } }), env()), /signature/);
 });
 
+test('accessEmail: returns 404 when Access is not configured', async () => {
+  await assert.rejects(accessEmail(req('/tg/auth/pin'), env()), (e: { status?: number }) => e.status === 404);
+});
+
 test('PIN login and link', async () => {
-  const pin = (init: RequestInit & { email?: string } = {}) =>
-    req('/tg/auth/pin/link', { method: 'POST', ...init, headers: { ...(init.email ? { [IDENTITY_HEADER]: init.email } : {}), ...(init.headers as Record<string, string>) } });
+  const { jwk, signJwt, teamDomain, aud } = await makeAccessFixture();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (String(input) === `https://${teamDomain}/cdn-cgi/access/certs`) {
+      return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+    }
+    throw new Error(`unexpected fetch: ${input}`);
+  }) as typeof fetch;
 
-  await assert.rejects(Promise.resolve().then(() => pinLogin(req('/tg/auth/pin'), env(), ctx, {})), /Identity required/);
+  try {
+    const accessEnv = (db = fakeDb()) => env(db, { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: aud });
+    const pin = async (init: RequestInit & { email?: string } = {}) => {
+      const jwt = init.email ? await signJwt(init.email) : null;
+      return req('/tg/auth/pin/link', {
+        method: 'POST', ...init,
+        headers: { ...(jwt ? { 'cf-access-jwt-assertion': jwt } : {}), ...(init.headers as Record<string, string>) },
+      });
+    };
 
-  // Proven email, no linked account yet: back to the app, asking for the /link code. No session was written.
-  const db = fakeDb();
-  const res = await pinLogin(req('/tg/auth/pin', { headers: { [IDENTITY_HEADER]: 'Ada@Example.com' } }), env(db), ctx, {});
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/tg/app/#pin=link');
-  assert.ok(db.statements.some((s) => /FROM web_identities/.test(s.sql) && s.binds[1] === 'ada@example.com'), 'emails compare lower-case');
-  assert.ok(!db.statements.some((s) => /INSERT INTO web_sessions/.test(s.sql)));
+    await assert.rejects(Promise.resolve().then(() => pinLogin(req('/tg/auth/pin'), accessEnv(), ctx, {})), /Identity required/);
 
-  await assert.rejects(Promise.resolve().then(() => pinLink(pin({ body: '{}' }), env(), ctx, {})), /Identity required/);
-  const json = { 'content-type': 'application/json' };
-  await assert.rejects(Promise.resolve().then(() => pinLink(pin({ email: 'a@b.c', headers: { ...json, origin: 'https://evil.example' }, body: '{"code":"12345678"}' }), env(), ctx, {})), /Cross-origin/);
-  await assert.rejects(Promise.resolve().then(() => pinLink(pin({ email: 'a@b.c', headers: { origin: 'https://wall.example.com', 'content-type': 'text/plain' }, body: '{"code":"12345678"}' }), env(), ctx, {})), /JSON only/);
-  // Same origin, JSON, but the code is not in D1: refused, nothing linked.
-  const db2 = fakeDb();
-  await assert.rejects(Promise.resolve().then(() => pinLink(pin({ email: 'a@b.c', headers: { ...json, origin: 'https://wall.example.com' }, body: '{"code":"1234 5678"}' }), env(db2), ctx, {})), /Wrong or expired/);
-  assert.ok(!db2.statements.some((s) => /INSERT INTO web_identities/.test(s.sql)));
+    // Proven email, no linked account yet: back to the app, asking for the /link code. No session was written.
+    const db = fakeDb();
+    const res = await pinLogin(req('/tg/auth/pin', { headers: { 'cf-access-jwt-assertion': await signJwt('Ada@Example.com') } }), accessEnv(db), ctx, {});
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), '/tg/app/#pin=link');
+    assert.ok(db.statements.some((s) => /FROM web_identities/.test(s.sql) && s.binds[1] === 'ada@example.com'), 'emails compare lower-case');
+    assert.ok(!db.statements.some((s) => /INSERT INTO web_sessions/.test(s.sql)));
 
-  assert.equal((await logout(req('/tg/auth/logout', { method: 'POST' }), env(), ctx, {})).status, 204);
+    const pinEmpty = await pin({ body: '{}' });
+    await assert.rejects(Promise.resolve().then(() => pinLink(pinEmpty, accessEnv(), ctx, {})), /Identity required/);
+    const jsonHeaders = { 'content-type': 'application/json' };
+    const pinCross = await pin({ email: 'a@b.c', headers: { ...jsonHeaders, origin: 'https://evil.example' }, body: '{"code":"12345678"}' });
+    await assert.rejects(Promise.resolve().then(() => pinLink(pinCross, accessEnv(), ctx, {})), /Cross-origin/);
+    const pinText = await pin({ email: 'a@b.c', headers: { origin: 'https://wall.example.com', 'content-type': 'text/plain' }, body: '{"code":"12345678"}' });
+    await assert.rejects(Promise.resolve().then(() => pinLink(pinText, accessEnv(), ctx, {})), /JSON only/);
+    // Same origin, JSON, but the code is not in D1: refused, nothing linked.
+    const db2 = fakeDb();
+    const pinGood = await pin({ email: 'a@b.c', headers: { ...jsonHeaders, origin: 'https://wall.example.com' }, body: '{"code":"1234 5678"}' });
+    await assert.rejects(Promise.resolve().then(() => pinLink(pinGood, accessEnv(db2), ctx, {})), /Wrong or expired/);
+    assert.ok(!db2.statements.some((s) => /INSERT INTO web_identities/.test(s.sql)));
+
+    assert.equal((await logout(req('/tg/auth/logout', { method: 'POST' }), accessEnv(), ctx, {})).status, 204);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
-const f = (over: Partial<RequestFacts>): RequestFacts => ({
-  ip: '203.0.113.9', country: 'TR', asn: 64500, colo: 'IST', method: 'GET', host: 'wall.example.com', path: '/',
-  userAgent: 'Mozilla/5.0', tlsVersion: 'TLSv1.3', httpProtocol: 'HTTP/2', botScore: null, ...over,
-});
-
-test('gateway: Mini App, Login Widget and PIN sign-in rules', () => {
-  const genv = { ADMIN_CIDRS: '', BLOCKED_COUNTRIES: '', ACCESS_AUD: 'admin-aud', ACCESS_PIN_AUD: 'pin-aud' } as GatewayEnv;
-  const v = (o: Partial<RequestFacts>) => evaluate(rules(genv), f(o));
-  assert.equal(v({ path: '/tg/app/' }).rule, 'mini-app');
-  assert.equal(v({ path: '/tg/app/app.js' }).rule, 'mini-app');
-  assert.equal(v({ path: '/tg/app/', method: 'POST' }).rule, 'default');
-  assert.equal(v({ path: '/tg/auth/telegram', method: 'POST' }).rule, 'telegram-login');
-  assert.equal(v({ path: '/tg/auth/telegram' }).rule, 'default');
-  assert.equal(v({ path: '/tg/auth/logout', method: 'POST' }).rule, 'telegram-login');
-  assert.deepEqual([v({ path: '/tg/auth/pin' }).action, v({ path: '/tg/auth/pin' }).rule], ['access', 'pin-login']);
-  assert.equal(v({ path: '/tg/auth/pin/link', method: 'POST' }).rule, 'pin-login');
-  assert.equal(v({ path: '/tg/auth/pinx' }).rule, 'default', 'a prefix is a path segment, not a string prefix');
-  // A PIN token is for the PIN application only: /admin asks for the other audience.
-  assert.equal(audienceFor('pin-login', genv), 'pin-aud');
-  assert.equal(audienceFor('zero-trust', genv), 'admin-aud');
-  // Second lock: a valid admin-app token is not enough; the email must be an owner's. Empty list: closed.
-  const owners = { ADMIN_EMAILS: 'Teacher@example.com, other@example.com' };
-  assert.equal(isOwner('zero-trust', 'teacher@EXAMPLE.com', owners), true);
-  assert.equal(isOwner('zero-trust', 'student@istinye.edu.tr', owners), false);
-  assert.equal(isOwner('zero-trust', null, owners), false);
-  assert.equal(isOwner('zero-trust', 'teacher@example.com', {}), false);
-  assert.equal(isOwner('zero-trust', 'teacher@example.com', { ADMIN_EMAILS: '' }), false);
-  assert.equal(isOwner('pin-login', 'student@istinye.edu.tr', {}), true, 'the PIN door is for everyone the policy lets in');
-});
+const locales = createBot([basics]).locales;
 
 test('locales: Turkish and English define the same texts', () => {
   assert.deepEqual(locales.keys('tr'), locales.keys('en'));
@@ -130,22 +152,4 @@ test('settings: the language is named, and its button is written in the language
   assert.equal(locales.t('en', 'btn_lang'), "Türkçe'ye geç");
   assert.equal(locales.t('tr', 'btn_lang'), 'Switch to English');
   assert.match(locales.t('en', 'settings_title', { locale: 'English', tz: 'UTC', state: '-' }), /Language: English/);
-});
-
-test('gateway: a write on an admin path must come from the admin page itself', () => {
-  const O = 'https://wall.example';
-  const h = (o: Record<string, string>) => new Headers(o);
-  // the admin page's own buttons
-  assert.equal(sameOriginWrite('zero-trust', 'POST', h({ 'sec-fetch-site': 'same-origin', origin: O }), O), true);
-  // a stranger's page posting with the owner's cookie
-  assert.equal(sameOriginWrite('zero-trust', 'POST', h({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }), O), false);
-  assert.equal(sameOriginWrite('zero-trust', 'POST', h({ 'sec-fetch-site': 'same-site' }), O), false);
-  assert.equal(sameOriginWrite('zero-trust', 'DELETE', h({ origin: 'https://evil.example' }), O), false);
-  // older browsers without Sec-Fetch-*: Origin decides
-  assert.equal(sameOriginWrite('zero-trust', 'POST', h({ origin: O }), O), true);
-  // curl with its own Access token: neither header
-  assert.equal(sameOriginWrite('zero-trust', 'POST', h({}), O), true);
-  // reads, and the other rules, are not this check's business
-  assert.equal(sameOriginWrite('zero-trust', 'GET', h({ 'sec-fetch-site': 'cross-site' }), O), true);
-  assert.equal(sameOriginWrite('mini-app-api', 'POST', h({ 'sec-fetch-site': 'cross-site' }), O), true);
 });

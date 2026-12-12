@@ -1,9 +1,11 @@
 /** Fake updates, a recording Bot API and a BotContext without bindings, for testing the controller core. */
-import { BotApi, TelegramError } from '../../workers/telegram/src/bot/api';
-import type { CallbackQuery, InlineQuery, Message, User } from '../../workers/telegram/src/bot/types';
-import type { Env } from '../../workers/telegram/src/env';
-import type { BotContext } from '../../workers/telegram/src/lib/context';
-import { MemorySessionStore } from '../../workers/telegram/src/core/session';
+import { BotApi, TelegramError } from '../../src/bot/api';
+import type { CallbackQuery, InlineQuery, Message, User } from '../../src/bot/types';
+import type { Env } from '../../src/env';
+import type { BotContext } from '../../src/lib/context';
+import { createBot } from '../../src/engine/bot';
+import { basics } from '../../src/modules/basics';
+import { MemorySessionStore } from '../../src/core/session';
 
 export const fakeUser = (o: Partial<User> = {}): User => ({ id: 42, is_bot: false, first_name: 'Ada', language_code: 'en', ...o });
 
@@ -46,6 +48,11 @@ export function fakeDb() {
       };
       return bound;
     },
+    async batch(stmts: { run?: () => Promise<unknown> }[]) {
+      const out = [];
+      for (const s of stmts) out.push(s.run ? await s.run() : { meta: { changes: 0 } });
+      return out;
+    },
   };
   return db;
 }
@@ -55,12 +62,14 @@ export function fakeCore(env: Partial<Env> = {}) {
   const sessions = new MemorySessionStore();
   const pending: Promise<unknown>[] = [];
   const db = fakeDb();
+  const bot = createBot([basics]);
   const core: BotContext = {
+    bot,
     env: { BOT_USERNAME: 'WorkersLabBot', ADMIN_CHAT_IDS: '', DB: db as unknown as D1Database, ...env } as Env,
     api,
     sessions,
     enqueue: async () => {},
     waitUntil: (p) => { pending.push(p); },
   };
-  return { core, api, sessions, pending, db };
+  return { core, api, sessions, pending, db, bot };
 }

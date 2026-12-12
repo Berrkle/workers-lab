@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, inCidr, parseIp, safeEqual, when, type FirewallRule, type RequestFacts } from '../packages/edge/src/index';
-import { rules, TELEGRAM_CIDRS } from '../workers/gateway/src/rules';
-import type { Env } from '../workers/gateway/src/env';
+import { evaluate, inCidr, parseIp, safeEqual, when, type FirewallRule, type RequestFacts } from '../src/edge/index';
 
 test('cidr: v4, v6, mapped v4, bad input', () => {
   assert.equal(inCidr('149.154.167.220', '149.154.160.0/20'), true);
@@ -25,7 +23,6 @@ const f = (over: Partial<RequestFacts>): RequestFacts => ({
   ip: '203.0.113.9', country: 'TR', asn: 64500, colo: 'IST', method: 'GET', host: 'wall.example.com', path: '/',
   userAgent: 'Mozilla/5.0', tlsVersion: 'TLSv1.3', httpProtocol: 'HTTP/2', botScore: null, ...over,
 });
-const env = { ADMIN_CIDRS: '', BLOCKED_COUNTRIES: 'KP' } as Env;
 
 test('evaluate: first terminal match wins, log rules do not stop, no match is a block', () => {
   const r: FirewallRule[] = [
@@ -34,18 +31,4 @@ test('evaluate: first terminal match wins, log rules do not stop, no match is a 
   ];
   assert.deepEqual(evaluate(r, f({ path: '/a/b' })), { action: 'allow', rule: 'a', logged: ['log'] });
   assert.equal(evaluate(r, f({ path: '/ab' })).rule, 'implicit-deny');
-});
-
-test('gateway rules', () => {
-  const v = (o: Partial<RequestFacts>) => evaluate(rules(env), f(o));
-  assert.equal(v({ path: '/' }).action, 'allow');
-  assert.equal(v({ path: '/.env' }).rule, 'probe-paths');
-  assert.equal(v({ path: '/', userAgent: 'sqlmap/1.8' }).rule, 'scanner-agents');
-  assert.equal(v({ path: '/', country: 'KP' }).rule, 'geo');
-  assert.equal(v({ path: '/tg/webhook', method: 'POST' }).rule, 'telegram-origin');
-  assert.equal(v({ path: '/tg/webhook', method: 'POST', ip: '91.108.4.10' }).rule, 'telegram-webhook');
-  assert.equal(v({ path: '/agent/tools' }).action, 'access');
-  assert.equal(v({ path: '/crawl/crawls', method: 'POST' }).action, 'access');
-  assert.equal(v({ path: '/somewhere' }).rule, 'default');
-  assert.ok(TELEGRAM_CIDRS.length === 2);
 });

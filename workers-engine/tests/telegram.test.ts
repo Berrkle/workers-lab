@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hex, hmacSha256 } from '../packages/edge/src/index';
-import { parseCommand } from '../workers/telegram/src/core/command';
-import { parseRemind } from '../workers/telegram/src/lib/reminders';
-import { verifyInitData } from '../workers/telegram/src/bot/initdata';
+import { hex, hmacSha256 } from '../src/edge/index';
+import { parseCommand } from '../src/core/command';
+import { parseRemind } from '../src/modules/reminders/store';
+import { verifyInitData } from '../src/bot/initdata';
 
 test('parseCommand', () => {
   assert.deepEqual(parseCommand('/remind@MyBot 10m tea', 'mybot'), { name: 'remind', mention: 'MyBot', args: '10m tea', rawArgs: '10m tea' });

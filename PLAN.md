@@ -7,7 +7,7 @@
 | Phase | State | Commit |
 |---|---|---|
 | P0 Governance | **done** | `c4e05d5` |
-| P1 workers-engine | **stage 1 done** — engine source ported and restructured, **type-checks with 0 errors**; stage 2 (tests, Mini App, docs, template build) open, see 11.1 | `55545bc` |
+| P1 workers-engine | **done** — stage 1 (source) + stage 2 (29/29 tests, `scripts/test.mjs`, `scripts/setup.mjs`, Mini App optional reminders, `workers-engine/README.md`, `bots/_template/workers/` dry-run green) | `55545bc`, stage 2 |
 | P2–P10 | not started (P10 = lab infrastructure, section 14) | — |
 
 What stage 1 delivered: `createWorker` / `createBot` / `defineModule`; the built-in `basics` module (generated `/help`, new `/privacy` and `/forget`); the optional `reminders` module as the in-engine example of the whole contract; admin routes behind `ADMIN_TOKEN`; PIN sign-in through a verified Access JWT; `allowed_updates` computed from the bot; SSRF guard `isPublicTarget`; merged schema `0001_engine.sql`. History holds no private names (checked with grep over `git log -p`).
@@ -229,7 +229,7 @@ Every row is a **module** on the engine.
 ## 11. Build phases (after confirmation; one local commit each)
 
 - [x] **P0 Governance:** README, LICENSE, CONTRIBUTING, CoC, SECURITY, AGENTS/CLAUDE, `.gitignore`, `.editorconfig`, `.nvmrc`, root workspaces.
-- [ ] **P1 workers-engine** — stage 1 done (see section 0); stage 2 open (11.1).
+- [x] **P1 workers-engine** — stage 1 (`55545bc`) + stage 2 done (`npm run check` 29/29, `bots/_template/workers/` `wrangler deploy --dry-run` green; `wrangler dev` local loop deferred until `workerd` postinstall is approved).
 - [ ] **P2 rce-watch:** `reference/rce-watch/` as-is (chat/thread/KV ids → placeholders), then port to `bots/rce-watch/` as the first module. **Check:** both pass `npm run check`; a local `wrangler dev --test-scheduled` run sends a test alert to a test chat (needs a test bot token from you).
 - [ ] **P3 workers-engine-tgcloud:** template + `lib/` helpers + the same `/privacy`/`/forget`. **Check:** `npx tgcloud run handlers/message …` locally, then one live push to a test bot (needs your go and a test bot).
 - [ ] **P4 Schemas, scripts, CI:** `bot.schema.json`, `reservation.schema.json`, `validate`, `scan-secrets`, `changed-bots`, `engine-guard`, `catalog`, `new-bot`; workflows; PR/issue templates; CODEOWNERS; Dependabot. **Check:** `rce-watch` passes; a module with a fake token, or one that edits `workers-engine/`, fails.

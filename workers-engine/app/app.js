@@ -124,10 +124,15 @@ const offset = (min) => `UTC${min < 0 ? '−' : '+'}${String(Math.floor(Math.abs
 async function showMe() {
   show('loading');
   try {
-    // Reminders live in the Cloudflare worker's D1; the tgcloud copy has no database, so it does not ask.
-    const [p, r] = await Promise.all([call('getProfile'), TGCLOUD ? { reminders: [] } : call('listReminders', { limit: 20 })]);
-    $('reminders-title').hidden = TGCLOUD;
-    $('reminders').hidden = TGCLOUD;
+    const [p, r] = await Promise.all([
+      call('getProfile'),
+      TGCLOUD
+        ? null
+        : call('listReminders', { limit: 20 }).catch((e) => (e instanceof CallError && e.status === 404 ? null : Promise.reject(e))),
+    ]);
+    const showReminders = Boolean(r);
+    $('reminders-title').hidden = !showReminders;
+    $('reminders').hidden = !showReminders;
     sessionStorage.setItem(`${KEY}.via`, p.via);
     $('hello').textContent = t('hello', { name: p.name });
     const dl = $('profile');
@@ -141,21 +146,23 @@ async function showMe() {
 
     const ul = $('reminders');
     ul.replaceChildren();
-    for (const rem of r.reminders) {
-      const li = document.createElement('li');
-      const text = document.createElement('span');
-      const due = document.createElement('span');
-      text.textContent = rem.text;
-      due.textContent = when(rem.due_at);
-      due.className = 'muted';
-      li.append(text, due);
-      ul.append(li);
-    }
-    if (!r.reminders.length) {
-      const li = document.createElement('li');
-      li.textContent = t('none');
-      li.className = 'muted';
-      ul.append(li);
+    if (r) {
+      for (const rem of r.reminders) {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        const due = document.createElement('span');
+        text.textContent = rem.text;
+        due.textContent = when(rem.due_at);
+        due.className = 'muted';
+        li.append(text, due);
+        ul.append(li);
+      }
+      if (!r.reminders.length) {
+        const li = document.createElement('li');
+        li.textContent = t('none');
+        li.className = 'muted';
+        ul.append(li);
+      }
     }
     $('logout').hidden = inTelegram;
     show('me');
