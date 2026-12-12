@@ -7,7 +7,9 @@
 | Phase | State | Commit |
 |---|---|---|
 | P0 Governance | **done** | `c4e05d5` |
-| P1 workers-engine | **done** — stage 1 (source) + stage 2 (29/29 tests, `scripts/test.mjs`, `scripts/setup.mjs`, Mini App optional reminders, `workers-engine/README.md`, `bots/_template/workers/` dry-run green) | `55545bc`, stage 2 |
+| `lat.md` knowledge graph | **done** — 10 nodes (`lat check` green) | `e2641ad` |
+| P1 workers-engine | **done** — stage 1 + stage 2 (29/29 tests, `scripts/test.mjs`, `scripts/setup.mjs`, Mini App optional reminders, `workers-engine/README.md`, `bots/_template/workers/` dry-run green) | `55545bc`, `5708853` |
+| `.github/` templates & P8 settings | **done** — PR/issue templates, CODEOWNERS, Dependabot, CI `check`, P8 `SETTINGS.md`, `.local-setup/` git-ignored | `37174ce`, `77a16e2`, `54613be` |
 | P2–P10 | not started (P10 = lab infrastructure, section 14) | — |
 
 What stage 1 delivered: `createWorker` / `createBot` / `defineModule`; the built-in `basics` module (generated `/help`, new `/privacy` and `/forget`); the optional `reminders` module as the in-engine example of the whole contract; admin routes behind `ADMIN_TOKEN`; PIN sign-in through a verified Access JWT; `allowed_updates` computed from the bot; SSRF guard `isPublicTarget`; merged schema `0001_engine.sql`. History holds no private names (checked with grep over `git log -p`).
@@ -325,8 +327,8 @@ The instructor creates **dedicated infrastructure for workers-lab**, separate fr
 
 | # | Thing | Where | Details |
 |---|---|---|---|
-| I1 | **Hub bot** | BotFather | a new bot only for workers-lab (name and username chosen by the instructor); Inline Mode on; Mini App + Main App set to `https://workers.qrofessor.com/tg/app/`; Login Widget domain `workers.qrofessor.com` |
-| I2 | **Telegram group** | Telegram | a supergroup "workers-lab" with topics: 📣 Duyurular · ❓ Soru & Cevap · 🔀 PR akışı · 📌 Rezervasyonlar · 🎬 Vitrin (proof videos) · 🛡️ Güvenlik uyarıları (rce-watch); the hub bot added as admin with "post in topics" and "pin" rights |
+| I1 | **Hub bot** | BotFather | `@qworkersbot` ("Qrofessor Workers", open-source framing); Inline Mode on; Privacy Policy `https://workers.qrofessor.com/privacy`; Mini App + Main App `https://workers.qrofessor.com/tg/app/` (Same-Origin Restriction on); Login Widget domain `workers.qrofessor.com`; Restrict bot usage ON until P8/P10 launch |
+| I2 | **Telegram group** | Telegram | public open-source supergroup `workers-lab · Serverless Bots` with 8 topics: `📣 Announcements` · `💬 General & Help` · `💡 Ideas & Proposals` · `🔀 PRs & CI` · `⚡ Cloudflare Workers` · `☁️ Telegram Serverless` · `🎬 Showcase` · `🛡️ Security & Alerts`; `@qworkersbot` added as admin with Post in Topics + Pin rights (optional broadcast channel can be added at P8) |
 | I3 | **Cloudflare** | zone `qrofessor.com` | the hub Worker on the custom domain **`workers.qrofessor.com`** (Workers → Custom Domains); D1 `workers-lab-hub`, KV `workers-lab-hub-cache`, Queue `workers-lab-hub-tasks`; Workers Static Assets for the landing page and Mini App |
 | I4 | **Cloudflare Access** | Zero Trust | an application on `workers.qrofessor.com/admin*` with an e-mail policy (instructor only) and one on `/tg/auth/pin` (one-time PIN, school domain) for browser sign-in |
 | I5 | **Telegram Serverless project** | BotFather → Serverless | the hub's tgcloud twin on a **second, tgcloud-only bot** (two platforms must not share one bot's webhook), Mini App at `app<id>.tgcloud.ai` |
@@ -349,7 +351,7 @@ The instructor creates **dedicated infrastructure for workers-lab**, separate fr
 - "My progress": the signed-in student's reservation, PR, CI and checklist (identity from Telegram's signed `initData`, never from the client).
 - Getting-started checklist (accounts, `npm run new-bot`, deploy, setup) and links to `knowledge/`.
 
-**Landing page (`workers.qrofessor.com/`)** — what workers-lab is, the catalog of merged bots (from `catalog.json`), links to the repo, the group invite, and the lesson site (P9).
+**Landing page (`workers.qrofessor.com/`)** — what workers-lab is, the catalog of merged bots (from `catalog.json`), `/privacy` policy page (linked from BotFather), links to the repo, the group invite, and the lesson site (P9).
 
 **tgcloud twin** — the same `/tasks`, `/task`, `/status` commands and the Mini App catalog on Telegram Serverless (`tgcloud/handlers`, `endpoints`, `schema.js` cache of tasks/reservations, a schedule that refreshes it). It is the reference for the 20-point tgcloud half.
 
