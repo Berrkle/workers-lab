@@ -1,0 +1,10 @@
+{
+  "name": "@workers-lab/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A secure Telegram bot engine for Cloudflare Workers: webhook, sessions, rate limits, i18n, conversations, tasks, cron, Mini App, modules.",
+  "license": "Apache-2.0",
+  "exports": { ".": "./src/index.ts" },
+  "files": ["src", "app", "migrations"]
+}

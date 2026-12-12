@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <!-- Filled in by the worker (src/web/app.ts): the bot's username and numeric id, both public. -->
+  <meta name="tg-bot" content="">
+  <meta name="tg-bot-id" content="">
+  <!-- Empty on Cloudflare (fetch /tg/api/<name>); "tgcloud" in the tgcloud build (Telegram.WebApp.Serverless.call). -->
+  <meta name="tg-api" content="">
+  <title>Görünmeyen Duvarlar</title>
+  <link rel="stylesheet" href="app.css?v=2">
+  <!-- Inside Telegram this gives initData; in a browser it is harmless and initData is empty.
+       Both deferred: the text below shows at once, even while telegram.org is slow; app.js still runs after it. -->
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow" data-i18n="eyebrow">Görünmeyen Duvarlar</p>
+    <h1 data-i18n="title">Kimliğin bir adres değil, bir imza.</h1>
+
+    <section id="loading"><p class="muted" data-i18n="loading">Yükleniyor…</p></section>
+
+    <section id="login" hidden>
+      <p id="login-lead" data-i18n="login_lead"></p>
+      <button id="tg-login" type="button" class="primary" data-i18n="login_telegram"></button>
+      <a id="pin-login" class="button" href="/tg/auth/pin" data-i18n="login_pin"></a>
+      <p class="muted small" data-i18n="login_note"></p>
+      <p class="muted small"><a id="open-bot" href="#" data-i18n="open_bot"></a></p>
+    </section>
+
+    <section id="link" hidden>
+      <p data-i18n="link_lead"></p>
+      <form id="link-form" autocomplete="off">
+        <input id="link-code" inputmode="numeric" maxlength="9" placeholder="1234 5678" aria-label="code" required>
+        <button type="submit" class="primary" data-i18n="link_submit"></button>
+      </form>
+    </section>
+
+    <section id="me" hidden>
+      <h2 id="hello"></h2>
+      <dl id="profile"></dl>
+      <h3 id="reminders-title" data-i18n="reminders"></h3>
+      <ul id="reminders"></ul>
+      <button id="logout" type="button" hidden data-i18n="logout"></button>
+    </section>
+
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>
