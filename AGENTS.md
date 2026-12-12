@@ -20,9 +20,10 @@ workers-lab is the BGT207 (Güvenlik Duvarı Çözümleri) final-project lab. Th
    never go in a tracked file. Locally they live in `.dev.vars` / `.tgcloud/` (both git-ignored).
    `npm run scan-secrets` must pass.
 3. **No real identifiers.** Chat ids, thread ids, KV / D1 / Queue ids, bot usernames and domains in committed
-   config are placeholders (`REPLACE_WITH_…`), except in a student's own `bots/<slug>/` folder.
+   config are placeholders (`REPLACE_WITH_…`), except in a student's own `bots/<slug>/` folder and in `lab/`,
+   the lab's own infrastructure (`workers.qrofessor.com`, the hub bot, the workers-lab group). Tokens: never.
 4. **No student numbers** in any file. Students appear by name and GitHub username only.
-5. **A student PR touches only `bots/<slug>/` and `reservations/WRK-xx.json`.** Engine fixes are separate PRs.
+5. **A student PR touches only `bots/<slug>/` and `reservations/<ID>.json`** (`WRK-xx` BGT207, `WPT-xx` MYO062); `lab/` is instructor-owned. Engine fixes are separate PRs.
    `scripts/engine-guard.mjs` enforces this in CI.
 6. **Run the checks** before committing: `npm run check` at the root (validate, secret scan, typecheck, tests,
    dry-run builds of the engine and every changed bot).

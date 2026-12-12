@@ -8,7 +8,7 @@
 |---|---|---|
 | P0 Governance | **done** | `c4e05d5` |
 | P1 workers-engine | **stage 1 done** — engine source ported and restructured, **type-checks with 0 errors**; stage 2 (tests, Mini App, docs, template build) open, see 11.1 | `55545bc` |
-| P2–P9 | not started | — |
+| P2–P10 | not started (P10 = lab infrastructure, section 14) | — |
 
 What stage 1 delivered: `createWorker` / `createBot` / `defineModule`; the built-in `basics` module (generated `/help`, new `/privacy` and `/forget`); the optional `reminders` module as the in-engine example of the whole contract; admin routes behind `ADMIN_TOKEN`; PIN sign-in through a verified Access JWT; `allowed_updates` computed from the bot; SSRF guard `isPublicTarget`; merged schema `0001_engine.sql`. History holds no private names (checked with grep over `git log -p`).
 
@@ -237,6 +237,7 @@ Every row is a **module** on the engine.
 - [ ] **P6 Knowledge pages** `00`–`08` (+ `09-pentest-scope.md` for MYO062), from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather screenshots.
 - [ ] **P7 Final secret scan** over the whole history (gitleaks + `scan-secrets`) before anything can go public.
 - [ ] **P8 (later, only with approval):** public GitHub repo, push, Actions, branch protection, link from the os-lab README, catalog page, announcements in the BGT207 and MYO062 Telegram groups.
+- [ ] **P10 Lab infrastructure** (section 14): the lab's own bot, Telegram group, `workers.qrofessor.com`, tgcloud project and Mini App — the hub built on the engine itself.
 - [ ] **P9 Lesson site ("Görünmeyen Duvarlar"), obfuscated, on GitHub Pages.** The lesson's presentation site (Astro, TR + EN) is published as an **obfuscated static build** under the instructor's GitHub Pages site, suggested path `keyvanarasteh.github.io/teaching/invisibles/`. Its source stays private; workers-lab only links to the published page.
   - Build with the subpath as Astro `base`, so every asset and the `/tr/` `/en/` routes resolve under it.
   - Obfuscate the client JavaScript bundles; minify HTML/CSS; ship **no source maps**, no comments and no internal paths, account names or ids in the output.
@@ -315,3 +316,69 @@ Every row is a **module** on the engine.
 | WPT-20 | Own idea: proposed in an issue, accepted before reserving | — |
 
 **Rubric:** the same structure as section 9 (20 Workers + 20 tgcloud, acceptance gate, bonus capped), with "Security rules" covering section 7 **and** the five rules above. *Decision D10.*
+
+## 14. Lab infrastructure — the lab's own bot, group, domain, tgcloud and Mini App
+
+The instructor creates **dedicated infrastructure for workers-lab**, separate from any personal bot. It runs the **workers-lab hub**: a bot built on `workers-engine` itself (the best demo of the engine is the lab's own front door) plus its Telegram Serverless twin and a Mini App. Students never get its tokens; they build their own bots on their own accounts.
+
+### 14.1 What the instructor creates (needs the instructor's accounts)
+
+| # | Thing | Where | Details |
+|---|---|---|---|
+| I1 | **Hub bot** | BotFather | a new bot only for workers-lab (name and username chosen by the instructor); Inline Mode on; Mini App + Main App set to `https://workers.qrofessor.com/tg/app/`; Login Widget domain `workers.qrofessor.com` |
+| I2 | **Telegram group** | Telegram | a supergroup "workers-lab" with topics: 📣 Duyurular · ❓ Soru & Cevap · 🔀 PR akışı · 📌 Rezervasyonlar · 🎬 Vitrin (proof videos) · 🛡️ Güvenlik uyarıları (rce-watch); the hub bot added as admin with "post in topics" and "pin" rights |
+| I3 | **Cloudflare** | zone `qrofessor.com` | the hub Worker on the custom domain **`workers.qrofessor.com`** (Workers → Custom Domains); D1 `workers-lab-hub`, KV `workers-lab-hub-cache`, Queue `workers-lab-hub-tasks`; Workers Static Assets for the landing page and Mini App |
+| I4 | **Cloudflare Access** | Zero Trust | an application on `workers.qrofessor.com/admin*` with an e-mail policy (instructor only) and one on `/tg/auth/pin` (one-time PIN, school domain) for browser sign-in |
+| I5 | **Telegram Serverless project** | BotFather → Serverless | the hub's tgcloud twin on a **second, tgcloud-only bot** (two platforms must not share one bot's webhook), Mini App at `app<id>.tgcloud.ai` |
+| I6 | **GitHub webhook** | the public repo, after P8 | `pull_request`, `check_suite`, `push` events → `https://workers.qrofessor.com/m/hub/github`, with a webhook secret (HMAC) |
+| I7 | **Secrets** | `wrangler secret put` / `tgcloud login` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ADMIN_TOKEN`, `GITHUB_WEBHOOK_SECRET`, optional `GITHUB_TOKEN` (read-only, for PR/CI status); never in the repo |
+
+### 14.2 What the hub does
+
+**Bot (Workers, `workers.qrofessor.com`)**
+- `/tasks` — available task ids (BGT207 `WRK-xx`, MYO062 `WPT-xx`), from `reservations/` and `tasks/tasks.json`; `/task WRK-03` — one task's brief, required features and "done when" list.
+- `/status <github>` — that student's reservation, PR, CI state and the acceptance-gate checklist (video link present, both halves present).
+- `/start` deep links from the README and the Mini App; `/help`, `/privacy`, `/forget` from `basics`.
+- **GitHub → group topics:** a `reserve:` PR opened/merged → 📌 Rezervasyonlar; a bot PR opened, CI green/red, merged → 🔀 PR akışı; a proof-video link in a merged PR → 🎬 Vitrin. HMAC-verified (`X-Hub-Signature-256`, constant time), de-duplicated by delivery id.
+- **Daily digest** (cron) to 📣 Duyurular: reservations taken / free, open PRs, failing CI, days to the deadline.
+- **rce-watch** as a live module posting to 🛡️ Güvenlik uyarıları (the example module, running for real).
+- Admin (ids in `ADMIN_CHAT_IDS`): `/announce <topic> <text>`, `/topicid` (prints the current topic id once, for setup), `/broadcast`.
+
+**Mini App (`workers.qrofessor.com/tg/app/`)**
+- Task catalog with live availability and filters (course, feature, difficulty); one tap opens the GitHub "Reserve via PR" editor with the file pre-filled (like os-lab's Contribute page).
+- "My progress": the signed-in student's reservation, PR, CI and checklist (identity from Telegram's signed `initData`, never from the client).
+- Getting-started checklist (accounts, `npm run new-bot`, deploy, setup) and links to `knowledge/`.
+
+**Landing page (`workers.qrofessor.com/`)** — what workers-lab is, the catalog of merged bots (from `catalog.json`), links to the repo, the group invite, and the lesson site (P9).
+
+**tgcloud twin** — the same `/tasks`, `/task`, `/status` commands and the Mini App catalog on Telegram Serverless (`tgcloud/handlers`, `endpoints`, `schema.js` cache of tasks/reservations, a schedule that refreshes it). It is the reference for the 20-point tgcloud half.
+
+### 14.3 Where it lives in the repo
+
+```
+lab/
+  README.md              what the hub is, how to deploy it (instructor only)
+  hub/
+    workers/             module.ts (tasks, status, github webhook, digest, announce), worker.ts, wrangler.jsonc
+    tgcloud/             the tgcloud twin
+    app/                 Mini App front-end (catalog, my progress, getting started)
+    site/                landing page (static)
+```
+
+`lab/` is the **only** place where the lab's real public identifiers may appear: `workers.qrofessor.com`, the hub bot's username, the group's public invite link, and the hub's KV/D1/Queue ids (ids are not secrets). Tokens never. CI treats `lab/` as instructor-owned (CODEOWNERS); a student PR that touches it fails `engine-guard`.
+
+### 14.4 Steps and order
+
+1. **Me:** build `lab/hub` on the engine after P1 stage 2 and P4 (it uses the same scripts and CI), with placeholders for I1–I7.
+2. **Instructor:** create I1–I5, give me the bot username, group invite link and topic ids (or run `/topicid` in each topic), and the D1/KV/Queue ids (or let me run the `wrangler` create commands while logged in to the instructor's account, with approval).
+3. **Me:** fill the ids into `lab/hub/workers/wrangler.jsonc`, run `npm run check`, then — **with approval** — `wrangler deploy` and `npm run setup` for the hub; `tgcloud push` for the twin.
+4. **Check:** webhook `inSync`; `/tasks` and `/status` answer; a test PR event (signed with a test secret) lands in the right topic; Mini App opens inside Telegram and in a browser; Access blocks `/admin` for anyone else; no secret in the tree (`scan-secrets`).
+5. **After P8:** instructor adds I6 (GitHub webhook) to the public repo; the first real `reserve:` PR shows up in 📌 Rezervasyonlar.
+
+### 14.5 Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| D12 | Commit the hub's KV/D1/Queue ids and bot username in `lab/`? | **Yes**: they are identifiers, not secrets, and make the deploy reproducible; tokens stay secrets |
+| D13 | One group for both courses, or one per course? | **One "workers-lab" group** with course tags in messages; BGT207 and MYO062 groups get a pinned link to it |
+| D14 | Is the hub part of the 17.12 deadline? | **Code ready by 17.12** (with placeholders); going live depends on I1–I7 from the instructor |
