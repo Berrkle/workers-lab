@@ -1,0 +1,15 @@
+# Instructor owns engines, hub infrastructure, schemas, CI, and root config.
+/workers-engine/          @keyvanarasteh
+/workers-engine-tgcloud/  @keyvanarasteh
+/lab/                     @keyvanarasteh
+/reference/               @keyvanarasteh
+/scripts/                 @keyvanarasteh
+/schema/                  @keyvanarasteh
+/.github/                 @keyvanarasteh
+/PLAN.md                  @keyvanarasteh
+/AGENTS.md                @keyvanarasteh
+/CLAUDE.md                @keyvanarasteh
+/package.json             @keyvanarasteh
+/package-lock.json        @keyvanarasteh
+/tsconfig.json            @keyvanarasteh
+/tsconfig.base.json       @keyvanarasteh

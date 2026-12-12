@@ -1,0 +1,19 @@
+name: 🔧 Engine / Knowledge Improvement
+description: Propose a fix or improvement to workers-engine, workers-engine-tgcloud, or knowledge/
+title: "[Engine]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What should change and why?
+      description: Engine changes must be separate from student bot PRs.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Security & compatibility impact
+      description: Does this change the BotModule contract, migrations, or security defaults?
+    validations:
+      required: true

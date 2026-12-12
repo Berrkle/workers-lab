@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Security / responsible disclosure
+    url: https://github.com/keyvanarasteh/workers-lab/security/policy
+    about: Report a leaked token or vulnerability privately — do not open a public issue.
+  - name: 💬 Discussions
+    url: https://github.com/keyvanarasteh/workers-lab/discussions
+    about: Ask questions about setup, Workers, or Telegram Serverless here.

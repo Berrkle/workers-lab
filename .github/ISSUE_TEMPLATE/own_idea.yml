@@ -1,0 +1,42 @@
+name: 💡 Own Idea Proposal (WRK-30 / WPT-20)
+description: Propose your own bot idea before opening a reservation PR
+title: "[Idea]: "
+labels: ["proposal", "triage"]
+body:
+  - type: dropdown
+    id: course
+    attributes:
+      label: Course
+      options:
+        - BGT207 Firewall Solutions (WRK-30)
+        - MYO062 İleri Sızma Testi (WPT-20)
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: Proposed bot slug
+      placeholder: "e.g. cert-alert (lowercase, hyphens)"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & commands
+      description: What problem does the bot solve, and what commands/callbacks will it expose?
+    validations:
+      required: true
+  - type: textarea
+    id: features
+    attributes:
+      label: Serverless features
+      description: Which ≥ 3 Cloudflare Workers features (D1, KV, Queues, cron, Mini App, Access, AI) and ≥ 2 tgcloud features will you use, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security & scope boundaries
+      description: How will you enforce allow-lists, fail-closed checks, and minimal data?
+    validations:
+      required: true
