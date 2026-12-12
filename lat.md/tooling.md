@@ -13,14 +13,16 @@ TypeScript strict checking and knowledge-graph validation run at the repository 
 - **Knowledge graph:** `lat check` validates every `lat.md/` link, section
   structure and `[[file#symbol]]` reference.
 
-## Planned scripts and CI (P1 stage 2 and P4)
+## Scripts and CI
 
-Root scripts will bundle tests, validate manifests, scan for secrets and enforce PR boundaries.
+Root scripts bundle tests, validate manifests, scan for secrets, generate `catalog.json`, scaffold bots, and enforce PR boundaries.
 
 - `scripts/test.mjs` — bundles each workspace's `tests/*.test.ts` with esbuild
-  and runs `node --test`.
+  and runs `node --test` on `*.test.{ts,mjs}`.
 - `scripts/setup.mjs` — posts to `/admin/tg/setup` with `ADMIN_TOKEN`.
-- `scripts/validate.mjs`, `scan-secrets.mjs`, `changed-bots.mjs`,
-  `engine-guard.mjs`, `catalog.mjs`, `new-bot.mjs` — schema validation,
-  token scanning, PR path enforcement and catalog generation.
-- `wrangler deploy --dry-run` — build verification for every changed bot.
+- `scripts/validate.mjs` — validates `bots/*/bot.json` and `reservations/*.json` against `schema/`.
+- `scripts/scan-secrets.mjs` — scans for bot tokens, API keys, `.env`/`.dev.vars`, and student numbers.
+- `scripts/engine-guard.mjs` — blocks student PRs from modifying `workers-engine*`, `lab/`, or root config.
+- `scripts/changed-bots.mjs` — lists changed bot slugs for matrix CI `wrangler deploy --dry-run`.
+- `scripts/catalog.mjs` — generates and verifies `catalog.json`.
+- `scripts/new-bot.mjs` — scaffolds a new bot under `bots/<slug>/` with both `workers/` and `tgcloud/`.

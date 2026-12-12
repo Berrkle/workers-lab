@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://workers.qrofessor.com/schema/reservation.schema.json",
+  "$comment": "Files beginning with _ are ignored. Each reservation lives at reservations/<TASK-ID>.json.",
+  "title": "workers-lab task reservation",
+  "type": "object",
+  "required": [
+    "id",
+    "github",
+    "status",
+    "date"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Task id being reserved (WRK-01..WRK-30 or WPT-01..WPT-20). WRK-00 is reserved for the instructor example. File name must be <id>.json.",
+      "pattern": "^(WRK|WPT)-[0-9]{2}$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name only. NEVER include student numbers (KVKK).",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "github": {
+      "type": "string",
+      "description": "GitHub username without @.",
+      "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$"
+    },
+    "course": {
+      "type": "string",
+      "description": "Course or community track.",
+      "enum": ["BGT207", "MYO062", "community"]
+    },
+    "slug": {
+      "type": "string",
+      "description": "Planned bot directory name under bots/<slug>/.",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "note": {
+      "type": "string",
+      "description": "Optional short note (e.g. link to accepted own-idea issue for WRK-30 / WPT-20).",
+      "maxLength": 300
+    },
+    "status": {
+      "type": "string",
+      "description": "reserved = claimed · in-progress = working · pr-open = PR opened · done = merged · released = given back.",
+      "enum": [
+        "reserved",
+        "in-progress",
+        "pr-open",
+        "done",
+        "released"
+      ]
+    },
+    "pr": {
+      "type": "string",
+      "description": "Pull request URL once opened.",
+      "pattern": "^https://github\\.com/"
+    },
+    "date": {
+      "type": "string",
+      "description": "Date reserved (YYYY-MM-DD).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

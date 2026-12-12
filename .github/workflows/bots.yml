@@ -1,0 +1,67 @@
+name: Bots & Guard
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Engine & PR boundary guard
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/engine-guard.mjs
+
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm run validate
+      - run: node scripts/catalog.mjs --check
+
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Wrangler dry-run for changed bots
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            BOTS=$(node scripts/changed-bots.mjs --all)
+          else
+            BOTS=$(node scripts/changed-bots.mjs)
+          fi
+          for slug in $BOTS; do
+            if [ -f "bots/$slug/workers/wrangler.jsonc" ]; then
+              echo "::group::wrangler dry-run ($slug)"
+              npx wrangler deploy --dry-run --config "bots/$slug/workers/wrangler.jsonc"
+              echo "::endgroup::"
+            fi
+          done
