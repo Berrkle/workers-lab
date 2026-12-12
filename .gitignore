@@ -16,6 +16,9 @@ lat.md/.cache/
 *.key
 .tgcloud/
 
+# local-only setup assets & drafts (never committed)
+.local-setup/
+
 # editors and OS
 .DS_Store
 .vscode/*
