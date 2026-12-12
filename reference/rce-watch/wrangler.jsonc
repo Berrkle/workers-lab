@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rce-watch",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-05-18",
+  "observability": { "enabled": true },
+  "vars": {
+    "TELEGRAM_CHAT_ID": "REPLACE_WITH_CHAT_ID",
+    "TELEGRAM_THREAD_ID": "",
+    "MIN_CRITICAL_CVSS": "9.0",
+    "MAX_ALERTS_PER_RUN": "15",
+    "NOTIFY_ON_POC_UPGRADE": "true",
+    "OPENCVE_URL": "",
+    "VULDB_RECENT_LIMIT": "20"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "STATE",
+      "id": "REPLACE_WITH_KV_ID"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 */12 * * *"]
+  }
+}

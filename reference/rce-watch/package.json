@@ -1,0 +1,12 @@
+{
+  "name": "@workers-lab/ref-rce-watch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference standalone RCE & CVE monitor on Cloudflare Workers with Telegram alerts.",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run"
+  }
+}

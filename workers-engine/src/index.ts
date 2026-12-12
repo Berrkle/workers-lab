@@ -14,10 +14,11 @@ export * from './core';
 export { BotApi, TelegramError } from './bot/api';
 export type * from './bot/types';
 export {
-  HttpError, json, problem, readJson, Router, type Handler,
+  HttpError, json, problem, readJson, toResponse, Router, type Handler,
   parseIp, inCidr, inAnyCidr, PRIVATE_CIDRS,
-  evaluate, facts, list, when, type FirewallRule, type Verdict,
+  evaluate, facts, list, when, type FirewallRule, type RequestFacts, type Verdict,
   verifyAccess, type AccessConfig, type AccessIdentity,
+  IDENTITY_HEADER, REQUEST_ID_HEADER, type RateLimiter, allowedByLimiter,
   hex, hmacSha256, safeEqual, sha256Hex, log, errorText,
 } from './edge';
 export { isPublicTarget, normalizeUrl } from './edge/url';

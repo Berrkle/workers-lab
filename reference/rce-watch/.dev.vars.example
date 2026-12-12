@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local `wrangler dev` (never commit real secrets)
+TELEGRAM_BOT_TOKEN=REPLACE_WITH_BOTFATHER_TOKEN
+TELEGRAM_CHAT_ID=REPLACE_WITH_CHAT_ID
+TELEGRAM_THREAD_ID=
+
+# Optional but strongly recommended (raises GitHub API limit from 60/hr to 5000/hr)
+GITHUB_TOKEN=
+
+# Optional API keys for commercial/keyed sources
+VULDB_API_KEY=
+VULNERS_API_KEY=
+GREYNOISE_API_KEY=
+
+# Optional OpenCVE basic auth ("user:pass") or bearer token if self-hosted
+OPENCVE_AUTH=
+
+# Optional security tokens for HTTP endpoints & webhooks
+ADMIN_TOKEN=replace-with-random-admin-secret
+WEBHOOK_SECRET=replace-with-random-webhook-secret

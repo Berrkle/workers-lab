@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0071e3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Duvarlar">
+  <title>Görünmeyen Duvarlar · Yönetim</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="admin.css?v=38">
+  <script src="admin.js?v=38" defer></script>
+</head>
+<body>
+  <div id="drawer-scrim" class="drawer-scrim" hidden></div>
+
+  <div class="app-shell">
+    <aside id="nav-drawer" class="nav-drawer" aria-label="Yan Menü">
+      <div class="drawer-brand">
+        <div>
+          <p class="eyebrow" data-i18n="eyebrow">Görünmeyen Duvarlar</p>
+          <strong class="brand-title" data-i18n="title">Yönetim</strong>
+        </div>
+        <button id="drawer-close" type="button" class="icon-btn mobile-only" aria-label="Menüyü kapat">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-groups">
+        <div class="drawer-group">
+          <span class="drawer-label" data-i18n="grp_overview">Genel</span>
+          <button type="button" class="drawer-item active" data-section="dashboard"><span class="di-ico" data-svg="dashboard"></span><span data-i18n="nav_dashboard">Panel</span></button>
+        </div>
+        <div class="drawer-group">
+          <span class="drawer-label" data-i18n="grp_device">Cihaz &amp; Sosyal</span>
+          <button type="button" class="drawer-item" data-section="device-events"><span class="di-ico" data-svg="device"></span><span data-i18n="nav_device">iPhone 7</span></button>
+          <button type="button" class="drawer-item" data-section="device-control"><span class="di-ico" data-svg="rules"></span><span>Remote Control</span></button>
+          <button type="button" class="drawer-item" data-section="calls"><span class="di-ico" data-svg="calls"></span><span data-i18n="nav_calls">Aramalar</span></button>
+          <button type="button" class="drawer-item" data-section="instagram"><span class="di-ico" data-svg="instagram"></span><span>Instagram</span></button>
+          <button type="button" class="drawer-item" data-section="x-twitter"><span class="di-ico" data-svg="x-twitter"></span><span>X (Twitter)</span></button>
+        </div>
+        <div class="drawer-group">
+          <span class="drawer-label" data-i18n="grp_sec">Güvenlik &amp; Araçlar</span>
+          <button type="button" class="drawer-item" data-section="rce-watch"><span class="di-ico" data-svg="rce"></span><span data-i18n="nav_rce">RCE İzleyici</span></button>
+          <button type="button" class="drawer-item" data-section="crawler"><span class="di-ico" data-svg="crawler"></span><span data-i18n="nav_crawler">Web Tarayıcı</span></button>
+          <button type="button" class="drawer-item" data-section="locallm"><span class="di-ico" data-svg="server"></span><span>LocalLM · Kiwi</span></button>
+          <button type="button" class="drawer-item" data-section="agent"><span class="di-ico" data-svg="agent"></span><span data-i18n="nav_agent">Yapay Zeka Ajanı</span></button>
+        </div>
+        <div class="drawer-group">
+          <span class="drawer-label" data-i18n="grp_system">Sistem</span>
+          <button type="button" class="drawer-item" data-section="settings"><span class="di-ico" data-svg="settings"></span><span data-i18n="nav_settings">Ayarlar</span></button>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <p id="viewer" class="muted small"></p>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="drawer-open" type="button" class="icon-btn mobile-only" aria-label="Menüyü aç">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M2.25 4.5H15.75M2.25 9H15.75M2.25 13.5H15.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="topbar-titles">
+            <p class="eyebrow" data-i18n="eyebrow">Görünmeyen Duvarlar</p>
+            <h1 id="page-heading" data-i18n="nav_dashboard">Panel</h1>
+          </div>
+        </div>
+        <div class="row">
+          <span id="offline-pill" class="badge b-wait" data-i18n="offline" hidden>Çevrimdışı</span>
+          <button id="install-btn" type="button" class="small-btn primary" data-i18n="install_app" hidden>Uygulamayı Yükle</button>
+        </div>
+      </header>
+
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <main>
+        <!-- DASHBOARD -->
+        <section id="dashboard" data-panel>
+          <div id="dash-cards" class="bento-grid"></div>
+        </section>
+
+        <!-- IPHONE 7 STREAMS HUB -->
+        <section id="device-events" data-panel hidden>
+          <div class="card" style="margin-bottom: 1rem;">
+            <div class="row between">
+              <div>
+                <h2 data-i18n="device_title">iPhone 7 Akışları</h2>
+                <p class="lead" data-i18n="device_lead">Mesajlar, aramalar, ses kayıtları, Instagram, X ve bildirimler otomatik özetlenir.</p>
+              </div>
+              <div class="row">
+                <span class="device-status-pill badge" data-device-pill>DRVOID · …</span>
+                <button id="device-go-control" type="button" class="small-btn">Remote Control</button>
+                <button id="device-sync" type="button" class="small-btn primary" data-i18n="device_sync">Akıllı Yedekle</button>
+                <button id="device-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+              </div>
+            </div>
+            <div id="device-status-strip" class="bento-grid" style="margin-top:.85rem;margin-bottom:.85rem;"></div>
+            <div id="device-quick-actions" class="kiwi-toolbar" style="margin-bottom:.85rem;" role="toolbar" aria-label="Device Actions"></div>
+            <p id="device-sync-msg" class="muted small"></p>
+            <div id="device-stats" class="stats-grid"></div>
+          </div>
+
+          <h3 data-i18n="stream_cards_h">Akış Bölümleri</h3>
+          <div id="device-cards" class="feature-grid"></div>
+
+          <h3 data-i18n="stream_recent_h">Son Aktiviteler</h3>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col_priority">Öncelik</th>
+                    <th data-i18n="col_source">Kaynak</th>
+                    <th data-i18n="col_summary">Özet</th>
+                    <th data-i18n="col_time">Zaman</th>
+                  </tr>
+                </thead>
+                <tbody id="device-body"><tr><td colspan="4" class="muted" data-i18n="loading">Yükleniyor…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DEVICE REMOTE CONTROL (Full Coverage: System Actions + App Launcher + Queue) -->
+        <section id="device-control" data-panel hidden>
+          <div class="row between" style="margin-bottom:.75rem;">
+            <div class="inline-ico">
+              <span class="ap-ico" style="background:#5856d6;" data-svg="device"></span>
+              <h2 style="margin:0;">Remote Control</h2>
+            </div>
+            <div class="row">
+              <span class="device-status-pill badge" data-device-pill>DRVOID · …</span>
+              <button id="sys-refresh" type="button" class="small-btn" data-i18n="refresh">Refresh</button>
+            </div>
+          </div>
+
+          <div class="ios-segmented" role="tablist" data-seg-for="device-control">
+            <button type="button" class="seg-btn active" data-sub="actions">Actions</button>
+            <button type="button" class="seg-btn" data-sub="screen">Screen</button>
+            <button type="button" class="seg-btn" data-sub="presets">Apps &amp; Quick</button>
+            <button type="button" class="seg-btn" data-sub="frida">Frida</button>
+            <button type="button" class="seg-btn" data-sub="queue">Queue</button>
+          </div>
+
+          <div class="social-sub" data-social-sub="device-control:frida" hidden>
+            <div id="frida-list-view">
+              <div class="card">
+                <div class="row between" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+                  <div>
+                    <h3>Frida iOS Recon &amp; Hooks</h3>
+                    <p id="frida-msg" class="muted small">Select any script below to open its dedicated page, actions &amp; output.</p>
+                  </div>
+                  <div class="row" style="gap:.4rem;">
+                    <button id="frida-start-btn" type="button" class="small-btn primary">Start Server</button>
+                    <button id="frida-stop-btn" type="button" class="small-btn">Stop Server</button>
+                    <button id="frida-ps-btn" type="button" class="small-btn">List Apps</button>
+                  </div>
+                </div>
+                <div id="frida-ps-out" class="ios-list" hidden></div>
+              </div>
+              <div id="frida-cards" class="bento-grid" style="margin-top:.75rem;"></div>
+            </div>
+
+            <div id="frida-detail-view" class="card" hidden>
+              <div class="row between" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+                <button id="frida-back" type="button" class="small-btn inline-ico"><span data-svg="chevron-left"></span><span>Frida Scripts</span></button>
+                <div class="row" style="gap:.4rem;">
+                  <span id="frida-d-state" class="badge">Ready</span>
+                  <button id="frida-d-refresh" type="button" class="small-btn">Refresh</button>
+                </div>
+              </div>
+              <h3 id="frida-d-title" style="margin:0 0 .25rem;"></h3>
+              <p id="frida-d-desc" class="muted small" style="margin:0 0 .75rem;"></p>
+              <div id="frida-d-targets" class="row" style="gap:.35rem;flex-wrap:wrap;margin-bottom:.65rem;"></div>
+              <form id="frida-d-form" class="row" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;" autocomplete="off">
+                <input id="frida-d-target" type="text" placeholder="Target App / Process (e.g. SpringBoard)" style="flex:1;min-width:180px;">
+                <button type="submit" class="small-btn primary">Run Hook</button>
+                <button id="frida-d-start" type="button" class="small-btn">Start Server</button>
+                <button id="frida-d-stop" type="button" class="small-btn">Stop Server</button>
+              </form>
+              <p id="frida-d-msg" class="muted small" style="margin:0 0 .5rem;"></p>
+              <pre id="frida-d-out" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--line);font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;">No output yet. Click Run Hook to queue on DRVOID.</pre>
+              <div id="frida-d-history" class="ios-list" style="margin-top:.75rem;"></div>
+            </div>
+          </div>
+
+          <div class="social-sub" data-social-sub="device-control:screen" hidden>
+            <div class="card">
+              <div class="row between" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+                <div>
+                  <h3>Live Screen &amp; Stream</h3>
+                  <p id="screen-meta" class="muted small">Click image to tap · requires WDA (:8100)</p>
+                </div>
+                <div id="screen-toolbar" class="kiwi-toolbar" role="toolbar" aria-label="Screen Controls"></div>
+              </div>
+              <div style="display:flex;justify-content:center;background:var(--bg-subtle);border-radius:14px;padding:12px;min-height:220px;align-items:center;">
+                <img id="device-screen-img" alt="DRVOID Screen" style="max-width:300px;width:100%;border-radius:12px;cursor:crosshair;border:1px solid var(--line);display:none;">
+                <span id="device-screen-empty" class="muted small">No screenshot captured yet. Click Capture Screenshot or Start Stream.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="social-sub" data-social-sub="device-control:actions">
+            <form id="sys-action-form" class="wizard-form" autocomplete="off">
+              <div class="wizard-step">
+                <div class="wizard-head"><span class="wizard-num">1</span><span class="wizard-lbl">Select Action</span></div>
+                <select id="sys-action">
+                  <option value="">— Select —</option>
+                  <option value="launch_app">Launch App (Bundle ID)</option>
+                  <option value="open_url">Open URL / Deeplink</option>
+                  <option value="run_shortcut">Run Apple Shortcut</option>
+                  <option value="wda_tap">WDA Tap (label or x,y)</option>
+                  <option value="wda_swipe">WDA Swipe (up/down/left/right)</option>
+                  <option value="wda_type">WDA Type Text</option>
+                  <option value="dump_ui">Dump Screen UI Text</option>
+                  <option value="screenshot">Capture Screenshot</option>
+                  <option value="ui_engine_start">UI Engine: Start (Auto)</option>
+                  <option value="ui_engine_pause">UI Engine: Pause</option>
+                  <option value="ui_engine_stop">UI Engine: Stop</option>
+                  <option value="ui_engine_auto">UI Engine: Mode Auto</option>
+                  <option value="ui_engine_native">UI Engine: Native Bridge (:8101)</option>
+                  <option value="ui_engine_wda">UI Engine: Force WDA (:8100)</option>
+                  <option value="clipboard_get">Clipboard: Read iPhone</option>
+                  <option value="clipboard_set">Clipboard: Write Text</option>
+                  <option value="frida_ps">Frida: List Processes</option>
+                  <option value="frida_run_hook">Frida: Run iOS Hook</option>
+                  <option value="ota_update">OTA: Update Device Scripts</option>
+                  <option value="apt_install">APT: Install Package (e.g. ellekit)</option>
+                  <option value="install_deb">DPKG: Install .deb URL</option>
+                  <option value="device_info">Collect Device Info</option>
+                  <option value="list_apps">List Installed &amp; Running Apps</option>
+                  <option value="kill_app">Kill App (PID or Name)</option>
+                  <option value="install_ipa">Install IPA via TrollStore (URL)</option>
+                  <option value="uicache">Refresh Icon Cache (uicache)</option>
+                  <option value="call_answer">Answer Incoming Call (WDA)</option>
+                  <option value="call_speaker">Put Call on Speaker (WDA)</option>
+                  <option value="call_mute">Mute / Unmute Call (WDA)</option>
+                  <option value="call_hangup">Hang Up / End Call</option>
+                  <option value="mark_messages">Mark All Messages Read</option>
+                  <option value="mark_calls">Mark All Calls Read</option>
+                  <option value="lock">Lock Screen (WDA)</option>
+                  <option value="unlock">Unlock / Wake Screen (WDA)</option>
+                  <option value="home">Press Home Button (WDA)</option>
+                  <option value="sync_now">Sync All Streams Now</option>
+                  <option value="respring">Respring Device</option>
+                </select>
+              </div>
+              <div class="wizard-step" id="sys-step-params" hidden>
+                <div class="wizard-head"><span class="wizard-num">2</span><span class="wizard-lbl">Parameters</span></div>
+                <div class="row">
+                  <label id="sys-target-wrap"><span>Target (Bundle ID / URL / Label / x,y)</span>
+                    <input id="sys-target" type="text" placeholder="e.g. com.apple.mobilesafari">
+                  </label>
+                  <label id="sys-text-wrap" hidden><span>Text Input</span>
+                    <input id="sys-text" type="text" placeholder="Text to type or pass">
+                  </label>
+                </div>
+              </div>
+              <div class="wizard-step wizard-actions" id="sys-step-submit" hidden>
+                <button type="submit" class="primary">Run on iPhone</button>
+              </div>
+            </form>
+            <p id="sys-msg" class="muted small"></p>
+          </div>
+
+          <div class="social-sub" data-social-sub="device-control:presets" hidden>
+            <div class="card">
+              <div class="row between">
+                <h3>Running &amp; Installed Apps</h3>
+                <div class="row" style="gap:.4rem;">
+                  <button id="sys-apps-refresh" type="button" class="small-btn primary">Scan Apps</button>
+                  <button id="sys-uicache-btn" type="button" class="small-btn">uicache</button>
+                </div>
+              </div>
+              <form id="sys-install-form" class="row" style="margin-top:.65rem;gap:.5rem;" autocomplete="off">
+                <input id="sys-ipa-url" type="url" required placeholder="https://…/app.ipa (TrollStore Install)" style="flex:1;">
+                <button type="submit" class="small-btn primary">Install IPA</button>
+              </form>
+            </div>
+
+            <div>
+              <h3>Running Apps</h3>
+              <div id="sys-running-list" class="ios-list"></div>
+            </div>
+
+            <div>
+              <h3>Installed Apps</h3>
+              <div class="ios-search-wrap">
+                <span class="ios-search-ico" data-svg="search"></span>
+                <input id="sys-app-search" type="search" placeholder="Search installed apps or bundle ID…">
+              </div>
+              <div id="sys-installed-list" class="ios-list"></div>
+            </div>
+
+            <div>
+              <h3>Quick Actions &amp; Launcher</h3>
+              <div id="sys-presets" class="preset-grid" style="margin-bottom:.75rem;"></div>
+              <div id="sys-apps" class="preset-grid"></div>
+            </div>
+          </div>
+
+          <div class="social-sub" data-social-sub="device-control:queue" hidden>
+            <div id="sys-queue-list" class="ios-list"></div>
+          </div>
+        </section>
+
+        <!-- DEDICATED STREAM DETAIL PAGE -->
+        <section id="stream-detail" class="card" data-panel hidden>
+          <div class="row between" style="margin-bottom: .5rem;">
+            <button id="stream-back" type="button" class="small-btn inline-ico"><span data-svg="chevron-left"></span><span data-i18n="nav_device">iPhone 7</span></button>
+            <div class="row">
+              <button id="stream-archive" type="button" class="small-btn primary" data-i18n="device_sync">Akıllı Yedekle</button>
+              <button id="stream-prune" type="button" class="small-btn" data-i18n="stream_prune">Gürültüyü Temizle</button>
+              <button id="stream-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+            </div>
+          </div>
+          <h2 id="stream-title">Akış</h2>
+          <p id="stream-desc" class="lead"></p>
+          <p id="stream-msg" class="muted small"></p>
+          <div id="stream-stats" class="stats-grid"></div>
+
+          <!-- Stream-specific quick links / social action runner -->
+          <div id="stream-call-bar" class="row" style="margin-bottom: .75rem;" hidden>
+            <button id="stream-go-calls" type="button" class="small-btn primary" data-i18n="call_add">Arama Planla</button>
+            <button id="stream-go-call-prefs" type="button" class="small-btn" data-i18n="calls_settings_btn">Arama Ayarları</button>
+          </div>
+          <div id="stream-batch-bar" class="row" style="margin-bottom:.75rem;gap:.4rem;flex-wrap:wrap;" hidden>
+            <button id="batch-sel-read" type="button" class="small-btn">Mark Selected Read</button>
+            <button id="batch-sel-unread" type="button" class="small-btn">Mark Selected Unread</button>
+            <button id="batch-all-read" type="button" class="small-btn primary">Mark All Read</button>
+            <button id="batch-all-unread" type="button" class="small-btn">Mark All Unread</button>
+            <button id="batch-sel-del" type="button" class="small-btn" hidden>Delete Selected</button>
+          </div>
+
+          <form id="stream-social-form" autocomplete="off" hidden>
+            <div class="row">
+              <label><span data-i18n="social_action">Eylem</span>
+                <select id="stream-social-action"></select>
+              </label>
+              <label><span data-i18n="social_target">Hedef Kullanıcı / Arama</span>
+                <input id="stream-social-target" type="text" placeholder="@kullanici">
+              </label>
+              <label><span data-i18n="social_text">Metin / Tweet / Mesaj</span>
+                <input id="stream-social-text" type="text" placeholder="İsteğe bağlı">
+              </label>
+              <button type="submit" class="primary" data-i18n="social_run">iPhone'da Çalıştır</button>
+            </div>
+          </form>
+
+          <div class="row" style="margin-bottom: .75rem;">
+            <div id="stream-prio-tabs" class="tabs" style="margin: 0;">
+              <button type="button" class="tab-btn active" data-prio="" data-i18n="tab_all">Tümü</button>
+              <button type="button" class="tab-btn" data-prio="CRITICAL">CRITICAL</button>
+              <button type="button" class="tab-btn" data-prio="HIGH">HIGH</button>
+              <button type="button" class="tab-btn" data-prio="LOW">LOW</button>
+            </div>
+            <input id="stream-search" type="search" data-i18n-placeholder="stream_search_ph" placeholder="Bu akışta ara…" style="max-width: 240px;">
+          </div>
+
+          <div id="stream-ios-list" class="ios-list" hidden></div>
+          <div id="stream-table-wrap" class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_priority">Öncelik</th>
+                  <th data-i18n="col_summary">Detay / Özet</th>
+                  <th data-i18n="col_time">Zaman</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="stream-body"><tr><td colspan="4" class="muted" data-i18n="loading">Yükleniyor…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- CALL AUTOMATION (iOS/macOS Contact Picker + Minimal Progressive Wizard) -->
+        <section id="calls" class="card" data-panel hidden>
+          <div class="row between" style="margin-bottom:.75rem;">
+            <div>
+              <h2 data-i18n="calls_title">Arama Otomasyonu</h2>
+              <p class="lead" style="margin-bottom:0;" data-i18n="calls_lead">Rehberden kişi seçip arama planlayın; otomatik yanıt kurallarını Ayarlar'dan yönetin.</p>
+            </div>
+            <div class="row">
+              <span class="device-status-pill badge" data-device-pill>DRVOID · …</span>
+              <button id="calls-to-settings" type="button" class="small-btn" data-i18n="calls_settings_btn">Arama Ayarları</button>
+              <button id="calls-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+            </div>
+          </div>
+
+          <div id="calls-live-toolbar" class="kiwi-toolbar" style="margin-bottom:.75rem;" role="toolbar" aria-label="Live Call Controls"></div>
+
+          <form id="call-schedule-form" class="wizard-form" autocomplete="off">
+            <!-- Step 1: iOS/macOS Contact Picker -->
+            <div class="wizard-step" id="call-step-1">
+              <div class="wizard-head">
+                <span class="wizard-num">1</span>
+                <span class="wizard-lbl" data-i18n="wiz_pick_contact">Kişi veya Numara Seçin</span>
+              </div>
+              <div class="ios-search-wrap">
+                <span class="ios-search-ico" data-svg="search"></span>
+                <input id="contact-search" type="search" data-i18n-placeholder="contact_search_ph" placeholder="Kişilerde ara…">
+              </div>
+              <div id="ios-contact-list" class="ios-contact-list" role="listbox" aria-label="Rehber"></div>
+              <div class="ios-custom-num">
+                <input id="sched-number" type="text" required placeholder="+90 555 123 45 67" aria-label="Numara">
+              </div>
+            </div>
+
+            <!-- Step 2: Reveals once a number is picked/entered -->
+            <div class="wizard-step" id="call-step-2" hidden>
+              <div class="wizard-head">
+                <span class="wizard-num">2</span>
+                <span class="wizard-lbl" data-i18n="wiz_when">Zaman ve Not</span>
+                <span id="call-picked-pill" class="chip" style="margin:0 0 0 auto;"></span>
+              </div>
+              <div class="row">
+                <label><span data-i18n="call_time">Tarih ve Saat</span>
+                  <input id="sched-time" type="datetime-local" required>
+                </label>
+                <label><span data-i18n="call_label">Not</span>
+                  <input id="sched-label" type="text" placeholder="İsteğe bağlı">
+                </label>
+              </div>
+            </div>
+
+            <!-- Step 3: Reveals once date/time is set -->
+            <div class="wizard-step wizard-actions" id="call-step-3" hidden>
+              <button type="submit" class="primary" data-i18n="call_add">Arama Planla</button>
+            </div>
+          </form>
+
+          <h3 data-i18n="calls_scheduled_h">Planlı Aramalar</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th data-i18n="call_num">Numara</th><th data-i18n="call_label">Not</th><th data-i18n="call_time">Zaman</th><th data-i18n="col_status">Durum</th><th></th></tr>
+              </thead>
+              <tbody id="calls-body"><tr><td colspan="5" class="muted" data-i18n="loading">Yükleniyor…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- INSTAGRAM DEDICATED PAGE + SUBPAGES -->
+        <section id="instagram" data-panel hidden>
+          <div class="row between" style="margin-bottom:.75rem;">
+            <div class="inline-ico">
+              <span class="ap-ico" style="background:linear-gradient(135deg,#f58529,#dd2a7b,#8134af);" data-svg="instagram"></span>
+              <h2 style="margin:0;">Instagram</h2>
+            </div>
+            <div class="row">
+              <span class="device-status-pill badge" data-device-pill>DRVOID · …</span>
+              <button id="ig-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+            </div>
+          </div>
+          <div class="ios-segmented" role="tablist" data-seg-for="instagram">
+            <button type="button" class="seg-btn active" data-sub="feed" data-i18n="sub_feed">Akış</button>
+            <button type="button" class="seg-btn" data-sub="actions" data-i18n="sub_actions">Eylemler</button>
+            <button type="button" class="seg-btn" data-sub="presets" data-i18n="sub_presets">Hızlı</button>
+          </div>
+
+          <div class="social-sub" data-social-sub="instagram:feed">
+            <div class="ios-search-wrap" style="margin-bottom:.75rem;">
+              <span class="ios-search-ico" data-svg="search"></span>
+              <input id="ig-feed-search" type="search" data-i18n-placeholder="stream_search_ph" placeholder="Bu akışta ara…">
+            </div>
+            <div id="ig-feed-list" class="ios-list"></div>
+          </div>
+
+          <div class="social-sub" data-social-sub="instagram:actions" hidden>
+            <form id="ig-action-form" class="wizard-form" autocomplete="off">
+              <div class="wizard-step">
+                <div class="wizard-head"><span class="wizard-num">1</span><span class="wizard-lbl" data-i18n="social_action">Eylem Seçin</span></div>
+                <select id="ig-action-select">
+                  <option value="">— Select —</option>
+                  <option value="open_profile">Open Profile (@user)</option>
+                  <option value="open_dm">Open &amp; Fetch DMs</option>
+                  <option value="open_reels">Open Reels</option>
+                  <option value="like_feed">Like &amp; Scroll Feed</option>
+                  <option value="open_app">Open App</option>
+                </select>
+              </div>
+              <div class="wizard-step" id="ig-step-params" hidden>
+                <div class="wizard-head"><span class="wizard-num">2</span><span class="wizard-lbl" data-i18n="wiz_details">Detaylar</span></div>
+                <div class="row">
+                  <label id="ig-target-wrap"><span data-i18n="social_target">Hedef Kullanıcı</span>
+                    <input id="ig-target" type="text" placeholder="@kullanici">
+                  </label>
+                  <label id="ig-text-wrap" hidden><span data-i18n="social_text">Mesaj</span>
+                    <input id="ig-text" type="text" placeholder="Mesaj metni">
+                  </label>
+                </div>
+              </div>
+              <div class="wizard-step wizard-actions" id="ig-step-submit" hidden>
+                <button type="submit" class="primary" data-i18n="social_run">iPhone'da Çalıştır</button>
+              </div>
+            </form>
+            <p id="ig-msg" class="muted small"></p>
+            <h3 data-i18n="social_queue">Görev Kuyruğu</h3>
+            <div id="ig-queue-list" class="ios-list"></div>
+          </div>
+
+          <div class="social-sub" data-social-sub="instagram:presets" hidden>
+            <div class="preset-grid" id="ig-presets"></div>
+          </div>
+        </section>
+
+        <!-- X (TWITTER) DEDICATED PAGE + SUBPAGES -->
+        <section id="x-twitter" data-panel hidden>
+          <div class="row between" style="margin-bottom:.75rem;">
+            <div class="inline-ico">
+              <span class="ap-ico" style="background:#1c1c1e;" data-svg="x-twitter"></span>
+              <h2 style="margin:0;">X (Twitter)</h2>
+            </div>
+            <div class="row">
+              <span class="device-status-pill badge" data-device-pill>DRVOID · …</span>
+              <button id="x-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+            </div>
+          </div>
+          <div class="ios-segmented" role="tablist" data-seg-for="x-twitter">
+            <button type="button" class="seg-btn active" data-sub="feed" data-i18n="sub_feed">Akış</button>
+            <button type="button" class="seg-btn" data-sub="actions" data-i18n="sub_actions">Eylemler</button>
+            <button type="button" class="seg-btn" data-sub="presets" data-i18n="sub_presets">Hızlı</button>
+          </div>
+
+          <div class="social-sub" data-social-sub="x-twitter:feed">
+            <div class="ios-search-wrap" style="margin-bottom:.75rem;">
+              <span class="ios-search-ico" data-svg="search"></span>
+              <input id="x-feed-search" type="search" data-i18n-placeholder="stream_search_ph" placeholder="Bu akışta ara…">
+            </div>
+            <div id="x-feed-list" class="ios-list"></div>
+          </div>
+
+          <div class="social-sub" data-social-sub="x-twitter:actions" hidden>
+            <form id="x-action-form" class="wizard-form" autocomplete="off">
+              <div class="wizard-step">
+                <div class="wizard-head"><span class="wizard-num">1</span><span class="wizard-lbl" data-i18n="social_action">Eylem Seçin</span></div>
+                <select id="x-action-select">
+                  <option value="">— Select —</option>
+                  <option value="capture_timeline">Capture Timeline</option>
+                  <option value="open_profile">Open Profile (@user)</option>
+                  <option value="search_x">Search X</option>
+                  <option value="post_tweet">Post Tweet</option>
+                  <option value="open_dm">Open DMs</option>
+                  <option value="like_feed">Like &amp; Scroll Feed</option>
+                </select>
+              </div>
+              <div class="wizard-step" id="x-step-params" hidden>
+                <div class="wizard-head"><span class="wizard-num">2</span><span class="wizard-lbl" data-i18n="wiz_details">Detaylar</span></div>
+                <div class="row">
+                  <label id="x-target-wrap"><span data-i18n="social_target">Hedef Kullanıcı / Arama</span>
+                    <input id="x-target" type="text" placeholder="@kullanici veya arama">
+                  </label>
+                  <label id="x-text-wrap" hidden><span data-i18n="social_text">Gönderi Metni</span>
+                    <input id="x-text" type="text" placeholder="Tweet metni">
+                  </label>
+                </div>
+              </div>
+              <div class="wizard-step wizard-actions" id="x-step-submit" hidden>
+                <button type="submit" class="primary" data-i18n="social_run">iPhone'da Çalıştır</button>
+              </div>
+            </form>
+            <p id="x-msg" class="muted small"></p>
+            <h3 data-i18n="social_queue">Görev Kuyruğu</h3>
+            <div id="x-queue-list" class="ios-list"></div>
+          </div>
+
+          <div class="social-sub" data-social-sub="x-twitter:presets" hidden>
+            <div class="preset-grid" id="x-presets"></div>
+          </div>
+        </section>
+
+        <!-- RCE WATCH -->
+        <section id="rce-watch" class="card" data-panel hidden>
+          <div class="row between">
+            <div>
+              <h2 data-i18n="rce_title">RCE ve Güvenlik Uyarıları</h2>
+              <p class="lead" data-i18n="rce_lead">Android, iOS, Windows, macOS ve kritik uzaktan kod çalıştırma (RCE) açıklarını her 12 saatte bir tarar.</p>
+            </div>
+            <span class="badge b-good" data-i18n="rce_badge">12 Saatte Bir Aktif</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><span class="muted small" data-i18n="rce_platforms">Hedef Platformlar</span><strong>Android · iOS · Win · Mac</strong></div>
+            <div class="stat-box"><span class="muted small" data-i18n="rce_sources">İzlenen Kaynak</span><strong>13 Kaynak</strong></div>
+          </div>
+          <div>
+            <span class="chip">CVE Resmi Akış</span><span class="chip">GitHub PoC</span><span class="chip">CISA Aktif İstismar</span>
+            <span class="chip">OSV &amp; Advisories</span><span class="chip">Packet Storm</span><span class="chip">Vulners &amp; VulDB</span>
+            <span class="chip">GreyNoise</span><span class="chip">cvemon &amp; SOCRadar</span><span class="chip">OpenCVE</span>
+          </div>
+        </section>
+
+        <!-- WEB CRAWLER -->
+        <section id="crawler" class="card" data-panel hidden>
+          <h2 data-i18n="crawler_title">Web Tarayıcı</h2>
+          <p class="lead" data-i18n="crawler_lead">Belirlediğiniz adresten başlayarak bağlantılı sayfaları dizine ekler.</p>
+          <form id="crawl-form" autocomplete="off">
+            <label><span data-i18n="seed">Başlangıç Adresi</span>
+              <input id="seed" type="url" required placeholder="https://example.com/"></label>
+            <div class="row">
+              <label><span data-i18n="max_pages">En Çok Sayfa</span><input id="max-pages" type="number" min="1" max="500" value="20"></label>
+              <label><span data-i18n="max_depth">Derinlik</span><input id="max-depth" type="number" min="0" max="5" value="2"></label>
+              <label class="check"><input id="same-host" type="checkbox" checked> <span data-i18n="same_host">Aynı Site</span></label>
+            </div>
+            <button type="submit" class="primary" data-i18n="crawl_start">Taramayı Başlat</button>
+          </form>
+          <div id="crawl-view" hidden>
+            <div class="row between">
+              <p id="crawl-status" class="mono small"></p>
+              <button id="crawl-stop" type="button" class="danger" data-i18n="crawl_stop">Durdur</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th data-i18n="col_status">Durum</th><th data-i18n="col_depth">Derinlik</th><th data-i18n="col_page">Sayfa</th></tr></thead>
+                <tbody id="pages-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <h3 data-i18n="recent">Son Taramalar</h3>
+          <ul id="recent" class="plain"></ul>
+        </section>
+
+        <!-- AI AGENT -->
+        <section id="agent" class="card" data-panel hidden>
+          <div class="row between">
+            <div>
+              <h2 data-i18n="agent_title">Yapay Zeka Ajanı</h2>
+              <p class="lead" data-i18n="agent_lead">Tarayıcı ve bildirim araçlarıyla doğrudan sohbet edin.</p>
+            </div>
+            <button id="agent-new" type="button" class="small-btn" data-i18n="agent_new">Yeni Sohbet</button>
+          </div>
+          <div id="agent-quick" class="row" style="margin-bottom:.65rem;"></div>
+          <ol id="chat" class="plain"></ol>
+          <form id="agent-form" autocomplete="off" class="row">
+            <input id="agent-text" required maxlength="4000" data-i18n-placeholder="agent_placeholder" placeholder="Bir şey sor…">
+            <button type="submit" class="primary" data-i18n="send">Gönder</button>
+          </form>
+        </section>
+
+        <!-- LOCALLM · KIWI -->
+        <section id="locallm" data-panel hidden>
+          <div class="row between" style="margin-bottom:.75rem;gap:.75rem;flex-wrap:wrap;">
+            <div class="ios-segmented" role="radiogroup" aria-label="LocalLM Sections" data-locallm-tabs style="margin-bottom:0;">
+              <button type="button" role="radio" aria-checked="true" class="active" data-locallm-tab="overview">Overview</button>
+              <button type="button" role="radio" aria-checked="false" data-locallm-tab="llamacpp">llama.cpp</button>
+              <button type="button" role="radio" aria-checked="false" data-locallm-tab="dlss">DLSS &amp; GPU</button>
+              <button type="button" role="radio" aria-checked="false" data-locallm-tab="engines">Engines &amp; Audit</button>
+              <button type="button" role="radio" aria-checked="false" data-locallm-tab="speech">STT &amp; TTS</button>
+            </div>
+            <div class="row" role="toolbar" aria-label="LocalLM Status" style="gap:.5rem;">
+              <span id="locallm-status-pill" role="status" class="badge b-wait">Checking…</span>
+              <button id="locallm-refresh" type="button" class="small-btn">Refresh</button>
+            </div>
+          </div>
+
+          <div class="locallm-sub" data-locallm-sub="overview">
+            <div id="locallm-overview-grid" class="bento-grid"></div>
+            <div>
+              <h3>Loaded Profiles &amp; Cluster</h3>
+              <div id="locallm-profiles" class="ios-list"></div>
+            </div>
+          </div>
+
+          <div class="locallm-sub" data-locallm-sub="llamacpp" hidden>
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <h3>llama.cpp Monitor &amp; Build</h3>
+                  <p id="llamacpp-meta" class="muted small">Checking…</p>
+                </div>
+                <div id="llamacpp-global-actions" class="row" style="gap:.4rem;flex-wrap:wrap;"></div>
+              </div>
+              <div id="llamacpp-metrics-grid" class="bento-grid" style="margin-top:.75rem;"></div>
+              <p id="llamacpp-action-msg" class="muted small" style="margin-top:.6rem;"></p>
+            </div>
+
+            <div>
+              <h3>Profiles (Use · Start · Stop · Restart · Pull · Bench)</h3>
+              <div id="llamacpp-profiles-mgr" class="ios-list"></div>
+            </div>
+
+            <div>
+              <h3>Backends &amp; Build Checklist</h3>
+              <div id="llamacpp-backends" class="ios-list"></div>
+            </div>
+
+            <div>
+              <h3>Active Models &amp; Roles (/v1/models)</h3>
+              <div id="llamacpp-v1-models" class="ios-list"></div>
+            </div>
+
+            <div>
+              <h3>GGUF Models on Disk</h3>
+              <div id="llamacpp-disk-models" class="ios-list"></div>
+            </div>
+
+            <div class="card">
+              <h3>Inference Test (/v1/chat/completions)</h3>
+              <form id="llamacpp-chat-form" autocomplete="off">
+                <div class="row">
+                  <label style="flex:1;"><span>Model</span>
+                    <select id="llamacpp-chat-model">
+                      <option value="ministral3-3b">ministral3-3b</option>
+                    </select>
+                  </label>
+                  <label><span>Max Tokens</span>
+                    <input id="llamacpp-chat-max" type="number" min="32" max="2048" value="256" style="width:90px;">
+                  </label>
+                </div>
+                <label><span>Prompt</span>
+                  <input id="llamacpp-chat-prompt" type="text" required placeholder="Test local llama.cpp inference…">
+                </label>
+                <div class="row" style="margin-top:.6rem;">
+                  <button type="submit" class="primary">Run Prompt</button>
+                  <span id="llamacpp-chat-meta" class="muted small"></span>
+                </div>
+              </form>
+              <pre id="llamacpp-chat-out" class="muted small" style="margin-top:.6rem;white-space:pre-wrap;"></pre>
+            </div>
+
+            <details class="card kiwi-card kiwi-disclosure">
+              <summary>Prometheus Metrics (/metrics)</summary>
+              <pre id="llamacpp-raw-metrics" class="muted small" style="max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:.65rem;"></pre>
+            </details>
+          </div>
+
+          <div class="locallm-sub" data-locallm-sub="dlss" hidden>
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <h3>DLSS Video Upscale</h3>
+                  <p id="dlss-meta" class="muted small">Checking…</p>
+                </div>
+                <div id="dlss-actions" class="row" style="gap:.4rem;flex-wrap:wrap;"></div>
+              </div>
+            </div>
+            <div id="dlss-problems" class="ios-list"></div>
+
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <h3>GPU Power &amp; Solutions</h3>
+                  <p id="gpu-meta" class="muted small">Checking…</p>
+                </div>
+                <form id="gpu-power-form" class="row" style="gap:.4rem;" autocomplete="off">
+                  <input id="gpu-watts" type="number" min="50" max="600" placeholder="Watts" style="width:90px;">
+                  <button type="submit" class="small-btn">Set Power Limit</button>
+                </form>
+              </div>
+            </div>
+            <div id="solutions-list" class="ios-list"></div>
+
+            <div>
+              <h3>Hardware Setups &amp; Catalog (/hardware · /catalog)</h3>
+              <div id="dlss-catalog" class="ios-list"></div>
+            </div>
+          </div>
+
+          <div class="locallm-sub" data-locallm-sub="engines" hidden>
+            <div id="locallm-engines-list" class="bento-grid"></div>
+            <p id="locallm-action-msg" class="muted small"></p>
+            <div>
+              <h3>Model Folders on Kiwi</h3>
+              <div id="locallm-folders" class="ios-list"></div>
+            </div>
+            <div>
+              <h3>Guarded Action Audit Log (/audit)</h3>
+              <div id="locallm-audit" class="ios-list"></div>
+            </div>
+          </div>
+
+          <div class="locallm-sub" data-locallm-sub="speech" hidden>
+            <div class="card">
+              <div class="row between">
+                <div>
+                  <h3>Whisper STT Engine &amp; Models</h3>
+                  <p id="whisper-meta" class="muted small">Checking…</p>
+                </div>
+                <div class="row" style="gap:.4rem;">
+                  <button type="button" class="small-btn" id="whisper-start">Start</button>
+                  <button type="button" class="small-btn" id="whisper-restart">Restart</button>
+                  <button type="button" class="small-btn" id="whisper-stop">Stop</button>
+                </div>
+              </div>
+            </div>
+            <div id="whisper-models-list" class="ios-list"></div>
+
+            <div class="card">
+              <h3>Piper TTS · Synthesize</h3>
+              <form id="locallm-tts-form" autocomplete="off">
+                <div class="row">
+                  <label style="flex:1;"><span>Voice</span>
+                    <select id="locallm-tts-voice">
+                      <option value="en_US-lessac-medium">en_US-lessac-medium</option>
+                      <option value="tr_TR-dfki-medium">tr_TR-dfki-medium</option>
+                    </select>
+                  </label>
+                  <label><span>Format</span>
+                    <select id="locallm-tts-fmt">
+                      <option value="ogg">OGG / Opus</option>
+                      <option value="wav">WAV</option>
+                    </select>
+                  </label>
+                </div>
+                <label><span>Text</span>
+                  <input id="locallm-tts-text" type="text" required maxlength="2000" placeholder="Enter text to speak on kiwi…">
+                </label>
+                <div class="row" style="margin-top:.6rem;">
+                  <button type="submit" class="primary">Synthesize</button>
+                  <a id="locallm-tts-dl" class="small-btn" hidden download="speech.ogg">Download</a>
+                  <span id="locallm-tts-msg" class="muted small"></span>
+                </div>
+              </form>
+              <audio id="locallm-audio" controls hidden style="width:100%;margin-top:.75rem;"></audio>
+            </div>
+
+            <div class="card">
+              <h3>Whisper STT · Transcribe</h3>
+              <form id="locallm-stt-form" autocomplete="off">
+                <div class="row" style="gap:.5rem;flex-wrap:wrap;">
+                  <input id="locallm-stt-file" type="file" accept="audio/*">
+                  <button type="submit" class="primary">Transcribe File</button>
+                  <button type="button" id="locallm-mic-btn" class="small-btn">Record Mic</button>
+                </div>
+              </form>
+              <p id="locallm-stt-out" class="muted small" style="margin-top:.6rem;"></p>
+            </div>
+
+            <div>
+              <h3>Recommended Speech Models (Hardware Fit)</h3>
+              <div id="locallm-speech-fit" class="ios-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- APPLE-STYLE ADAPTIVE SETTINGS -->
+        <section id="settings" data-panel hidden>
+          <div id="aq-settings-shell" class="aq-settings-shell">
+            <nav class="aq-settings-nav" aria-label="Ayarlar">
+              <div class="apple-group">
+                <button type="button" class="aq-snav-btn active" data-sub="archive">
+                  <span class="ap-ico" style="background:#007aff;" data-svg="archive"></span>
+                  <span class="ap-lbl" data-i18n="set_archive">Arşiv &amp; Yedek</span>
+                  <span class="ap-chev" data-svg="chevron-right"></span>
+                </button>
+                <button type="button" class="aq-snav-btn" data-sub="call-prefs">
+                  <span class="ap-ico" style="background:#34c759;" data-svg="calls"></span>
+                  <span class="ap-lbl" data-i18n="set_calls">Arama Ayarları</span>
+                  <span class="ap-chev" data-svg="chevron-right"></span>
+                </button>
+                <button type="button" class="aq-snav-btn" data-sub="telegram">
+                  <span class="ap-ico" style="background:#32ade6;" data-svg="telegram"></span>
+                  <span class="ap-lbl">Telegram</span>
+                  <span class="ap-chev" data-svg="chevron-right"></span>
+                </button>
+              </div>
+              <div class="apple-group">
+                <button type="button" class="aq-snav-btn" data-sub="rules">
+                  <span class="ap-ico" style="background:#5856d6;" data-svg="rules"></span>
+                  <span class="ap-lbl" data-i18n="set_rules">Erişim Kuralları</span>
+                  <span class="ap-chev" data-svg="chevron-right"></span>
+                </button>
+                <button type="button" class="aq-snav-btn" data-sub="app">
+                  <span class="ap-ico" style="background:#8e8e93;" data-svg="settings"></span>
+                  <span class="ap-lbl" data-i18n="set_app">Uygulama &amp; Cihaz</span>
+                  <span class="ap-chev" data-svg="chevron-right"></span>
+                </button>
+              </div>
+            </nav>
+
+            <div class="aq-settings-pane">
+              <button id="settings-back" type="button" class="apple-back mobile-only"><span data-svg="chevron-left"></span><span data-i18n="nav_settings">Ayarlar</span></button>
+
+              <!-- SUB: ARCHIVE -->
+              <div class="aq-sub" data-sub-panel="archive">
+                <h2 class="apple-sec-title" data-i18n="set_archive">Arşiv &amp; Yedek</h2>
+                <div class="aq-card">
+                  <div class="aq-row">
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#007aff;" data-svg="archive"></span>
+                      <span class="ap-row-title" data-i18n="set_sync_events">Olay Akışlarını Arşivle</span>
+                    </div>
+                    <button id="settings-device-sync" type="button" class="small-btn primary" data-i18n="device_sync">Akıllı Yedekle</button>
+                  </div>
+                  <div class="aq-row">
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#34c759;" data-svg="contacts"></span>
+                      <span class="ap-row-title" data-i18n="set_sync_contacts">Rehberi Yedekle</span>
+                    </div>
+                    <button id="contacts-sync" type="button" class="small-btn" data-i18n="contacts_sync">Rehberi Yedekle</button>
+                  </div>
+                  <div id="sync-status-row" class="aq-row" hidden>
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#8e8e93;" data-svg="check"></span>
+                      <span id="contacts-sync-msg" class="muted small"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUB: CALL PREFS -->
+              <div class="aq-sub" data-sub-panel="call-prefs" hidden>
+                <h2 class="apple-sec-title" data-i18n="set_calls">Arama Ayarları</h2>
+                <form id="call-settings-form" class="aq-card" autocomplete="off">
+                  <div class="aq-row">
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#34c759;" data-svg="calls"></span>
+                      <span class="ap-row-title" data-i18n="auto_answer_lbl">Otomatik Yanıtla</span>
+                    </div>
+                    <input id="auto-answer-toggle" type="checkbox" class="apple-switch">
+                  </div>
+                  <div class="aq-row aq-row-col">
+                    <label class="aq-field-lbl" for="call-allowlist" data-i18n="allowlist_lbl">İzinli Kişiler veya Numaralar</label>
+                    <div class="row">
+                      <input id="call-allowlist" type="text" placeholder="+905551234567, Ahmet">
+                      <button type="submit" class="primary" data-i18n="save">Kaydet</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              <!-- SUB: TELEGRAM -->
+              <div class="aq-sub" data-sub-panel="telegram" hidden>
+                <div class="row between" style="margin-bottom: .5rem;">
+                  <h2 class="apple-sec-title" style="margin:0;">Telegram</h2>
+                  <div class="row">
+                    <button id="tg-refresh" type="button" class="small-btn" data-i18n="refresh">Yenile</button>
+                    <button id="tg-setup" type="button" class="small-btn primary" data-i18n="tg_setup" hidden>Kurulumu Çalıştır</button>
+                  </div>
+                </div>
+                <div class="aq-card" style="padding: .5rem 1rem;">
+                  <dl id="tg-info"><dt data-i18n="loading">Yükleniyor…</dt><dd></dd></dl>
+                </div>
+              </div>
+
+              <!-- SUB: ACCESS RULES -->
+              <div class="aq-sub" data-sub-panel="rules" hidden>
+                <h2 class="apple-sec-title" data-i18n="rules_title">Erişim Kuralları</h2>
+                <div class="aq-card" style="padding: .25rem .85rem;">
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>#</th><th data-i18n="col_action">Eylem</th><th data-i18n="col_desc">Açıklama</th></tr></thead>
+                      <tbody id="rules-body"><tr><td colspan="3" class="muted" data-i18n="loading">Yükleniyor…</td></tr></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUB: APP & DEVICE -->
+              <div class="aq-sub" data-sub-panel="app" hidden>
+                <h2 class="apple-sec-title" data-i18n="set_app">Uygulama &amp; Cihaz</h2>
+                <div class="aq-card">
+                  <div class="aq-row" id="pwa-install-row" hidden>
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#007aff;" data-svg="download"></span>
+                      <span class="ap-row-title" data-i18n="set_pwa">Ana Ekrana Ekle</span>
+                    </div>
+                    <button id="settings-install-btn" type="button" class="small-btn primary" data-i18n="install_app">Uygulamayı Yükle</button>
+                  </div>
+                  <div class="aq-row">
+                    <div class="ap-row-left">
+                      <span class="ap-ico" style="background:#5856d6;" data-svg="device"></span>
+                      <span class="ap-row-title">DRVOID · iPhone 7</span>
+                    </div>
+                    <span id="app-device-status" class="device-status-pill badge" data-device-pill>…</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Alt Menü">
+    <button type="button" class="bnav-item active" data-section="dashboard"><span class="bnav-ico" data-svg="dashboard"></span><small data-i18n="nav_dashboard">Panel</small></button>
+    <button type="button" class="bnav-item" data-section="device-events"><span class="bnav-ico" data-svg="device"></span><small data-i18n="nav_device">iPhone 7</small></button>
+    <button type="button" class="bnav-item" data-section="calls"><span class="bnav-ico" data-svg="calls"></span><small data-i18n="nav_calls">Aramalar</small></button>
+    <button type="button" class="bnav-item" data-section="instagram"><span class="bnav-ico" data-svg="instagram"></span><small>Instagram</small></button>
+    <button type="button" class="bnav-item" data-section="settings"><span class="bnav-ico" data-svg="settings"></span><small data-i18n="nav_settings">Ayarlar</small></button>
+  </nav>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "id": "/admin/",
+  "name": "Görünmeyen Duvarlar · Yönetim",
+  "short_name": "Duvarlar",
+  "description": "iPhone 7 akışları, arama otomasyonu, RCE uyarıları ve ajan yönetim paneli.",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f5f7",
+  "theme_color": "#0071e3",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "iPhone 7",
+      "url": "/admin/#device-events",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Aramalar",
+      "url": "/admin/#calls",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "RCE Uyarıları",
+      "url": "/admin/#rce-watch",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Ajan",
+      "url": "/admin/#agent",
+      "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@workers-lab/ref-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reference Zero Trust gateway Worker: one public door with firewall rules, Access JWT check, and service bindings.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "@workers-lab/engine": "*"
+  }
+}
