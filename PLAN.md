@@ -2,6 +2,16 @@
 
 > Status: **confirmed 12.12.2026** with the recommended decisions D1–D9 (section 12). **Build deadline: Thursday 17.12.2026 23:59**, so the instructor has the morning of the 18.12 lesson to review and announce. Commits stay **local** (no remote, no push) until the instructor says otherwise.
 
+## 0. Progress (last update: 12.12.2026, paused at a stable point)
+
+| Phase | State | Commit |
+|---|---|---|
+| P0 Governance | **done** | `c4e05d5` |
+| P1 workers-engine | **stage 1 done** — engine source ported and restructured, **type-checks with 0 errors**; stage 2 (tests, Mini App, docs, template build) open, see 11.1 | `55545bc` |
+| P2–P9 | not started | — |
+
+What stage 1 delivered: `createWorker` / `createBot` / `defineModule`; the built-in `basics` module (generated `/help`, new `/privacy` and `/forget`); the optional `reminders` module as the in-engine example of the whole contract; admin routes behind `ADMIN_TOKEN`; PIN sign-in through a verified Access JWT; `allowed_updates` computed from the bot; SSRF guard `isPublicTarget`; merged schema `0001_engine.sql`. History holds no private names (checked with grep over `git log -p`).
+
 ## 1. What workers-lab is
 
 An open-source sibling of [os-lab](https://github.com/keyvanarasteh/os-lab) for **BGT207 Güvenlik Duvarı Çözümleri**. The 11.12.2026 lesson ("Görünmeyen Duvarlar", Zero Trust) ended with: *the wall moves from the building to the person, and the code that enforces it runs at the edge.* workers-lab is where students prove it by building on it.
@@ -218,21 +228,37 @@ Every row is a **module** on the engine.
 
 ## 11. Build phases (after confirmation; one local commit each)
 
-- [ ] **P0 Governance:** README, LICENSE, CONTRIBUTING, CoC, SECURITY, AGENTS/CLAUDE, `.gitignore`, `.editorconfig`, `.nvmrc`, root workspaces.
-- [ ] **P1 workers-engine:** take the core, transport, entry points, web sign-in, Mini App shell, edge helpers, generic built-ins and the core schema; strip the instructor-only parts (section 3); replace header identity with `ADMIN_TOKEN` + Access JWT; add `defineModule`, `createWorker` and `/privacy` + `/forget`. **Check:** engine + empty module pass `npm run check`; the original unit tests still pass after the port.
+- [x] **P0 Governance:** README, LICENSE, CONTRIBUTING, CoC, SECURITY, AGENTS/CLAUDE, `.gitignore`, `.editorconfig`, `.nvmrc`, root workspaces.
+- [ ] **P1 workers-engine** — stage 1 done (see section 0); stage 2 open (11.1).
 - [ ] **P2 rce-watch:** `reference/rce-watch/` as-is (chat/thread/KV ids → placeholders), then port to `bots/rce-watch/` as the first module. **Check:** both pass `npm run check`; a local `wrangler dev --test-scheduled` run sends a test alert to a test chat (needs a test bot token from you).
 - [ ] **P3 workers-engine-tgcloud:** template + `lib/` helpers + the same `/privacy`/`/forget`. **Check:** `npx tgcloud run handlers/message …` locally, then one live push to a test bot (needs your go and a test bot).
 - [ ] **P4 Schemas, scripts, CI:** `bot.schema.json`, `reservation.schema.json`, `validate`, `scan-secrets`, `changed-bots`, `engine-guard`, `catalog`, `new-bot`; workflows; PR/issue templates; CODEOWNERS; Dependabot. **Check:** `rce-watch` passes; a module with a fake token, or one that edits `workers-engine/`, fails.
-- [ ] **P5 Tasks + brief:** `tasks.json` → `TASKS.md`; Turkish brief (CONTRIBUTING course section + `knowledge/`); rubric. The grading sheet stays in the instructor's private records, not here.
-- [ ] **P6 Knowledge pages** `00`–`08`, from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather screenshots.
+- [ ] **P5 Tasks + brief:** `tasks.json` → `TASKS.md` (BGT207 `WRK-xx` and MYO062 `WPT-xx`, section 13); Turkish brief (CONTRIBUTING course sections + `knowledge/`); both rubrics. The grading sheets stay in the instructor's private records, not here.
+- [ ] **P6 Knowledge pages** `00`–`08` (+ `09-pentest-scope.md` for MYO062), from the 11.12 lesson, the Zero Trust story, Telegram's Serverless documentation and BotFather screenshots.
 - [ ] **P7 Final secret scan** over the whole history (gitleaks + `scan-secrets`) before anything can go public.
-- [ ] **P8 (later, only with approval):** public GitHub repo, push, Actions, branch protection, link from the os-lab README, catalog page, announcement in the BGT207 Telegram group.
+- [ ] **P8 (later, only with approval):** public GitHub repo, push, Actions, branch protection, link from the os-lab README, catalog page, announcements in the BGT207 and MYO062 Telegram groups.
 - [ ] **P9 Lesson site ("Görünmeyen Duvarlar"), obfuscated, on GitHub Pages.** The lesson's presentation site (Astro, TR + EN) is published as an **obfuscated static build** under the instructor's GitHub Pages site, suggested path `keyvanarasteh.github.io/teaching/invisibles/`. Its source stays private; workers-lab only links to the published page.
   - Build with the subpath as Astro `base`, so every asset and the `/tr/` `/en/` routes resolve under it.
   - Obfuscate the client JavaScript bundles; minify HTML/CSS; ship **no source maps**, no comments and no internal paths, account names or ids in the output.
   - Check: both locales open, every page and asset loads (no 404s), slides and animations work on desktop and phone, the browser console is clean, and a grep of the output finds no private names or ids.
   - Deliver as a branch + PR in the GitHub Pages repo (that repo merges through PRs). **Push and merge only with the instructor's approval.**
   - Honest limit: obfuscation slows copying of the code; the text and images on a public page can still be read and saved.
+
+### 11.1 Remaining work, in order (detailed)
+
+**P1 stage 2 — finish the engine**
+1. Port the four copied test files (`workers-engine/tests/`) to the new paths; 63 type errors today, all in tests. Gateway-specific cases move to `reference/gateway/tests/` (P2).
+2. Root `scripts/test.mjs`: one runner for every workspace's `tests/*.test.ts` (esbuild → `node --test`).
+3. New engine tests: `createBot` rejects bad/duplicate module, command, task and endpoint names; `allowedUpdates` follows registered handlers; `requireAdmin` (no token → 401, wrong → 401, right → pass, 11th try in a minute → 429); `accessEmail` without config → 404; `forgetUser` runs module `forget` and deletes engine rows; `/help` and `/privacy` list module lines; a cron fans out to every module job and one failure does not stop the others; an unknown task name is acked and logged.
+4. Mini App (`workers-engine/app/`): treat `listReminders` as optional (404 → hide the section), drop `pendingReminders` from the profile view; keep the lesson title.
+5. `workers-engine/README.md` (API, routes, env, how a module plugs in) and `lat.md/` pages (`lat.md`, `engine`, `modules`, `security`, `deploy`).
+6. Sample bot `bots/_template/workers/` (`worker.ts`, `module.ts`, `wrangler.jsonc` with placeholders, `.dev.vars.example`, migrations copied as `0001_engine.sql` + module SQL from `0100_`) and a green `wrangler deploy --dry-run`. npm 11 holds back `workerd`'s postinstall: needed only for `wrangler dev`; approve it with `npm install-scripts approve workerd` when the dev loop is tested.
+7. `scripts/setup.mjs` behind `npm run setup`: calls `POST /admin/tg/setup` with `ADMIN_TOKEN` from the environment or `.dev.vars`, prints the result.
+8. **Check:** `npm run check` green at the root; `wrangler dev` answers a fake webhook locally with the right secret and refuses a wrong one.
+
+**P2 — rce-watch** (reference as-is, then the first module) · **P3 — tgcloud engine** (`npm create @tgcloud/bot` layout, `lib/` helpers, `/privacy` `/forget`, scripted `tgcloud run` tests, one live push) · **P4 — schemas, scripts, CI** · **P5 — task catalogs + Turkish briefs + rubrics** · **P6 — knowledge pages** · **P7 — history secret scan** · **P8 — go public (approval)** · **P9 — lesson site** — as listed above.
+
+**Needs the instructor:** a test bot token for P2/P3 live checks (BotFather, a throwaway bot), the go for one tgcloud push, and later the go for P8 and P9 pushes.
 
 ## 12. Decisions for the instructor
 
@@ -247,3 +273,45 @@ Every row is a **module** on the engine.
 | D7 | Peer review required or bonus? | **Bonus** |
 | D8 | Public repo name/owner later | `keyvanarasteh/workers-lab`, Apache-2.0 |
 | D9 | `workers-engine` as a folder inside workers-lab, or its own repo/npm package? | **Folder inside workers-lab** for this term (one fork, one PR for students); split it out later if other courses use it |
+| D10 | MYO062 weight split | **40 = 20 Workers + 20 tgcloud**, same as BGT207 (to confirm) |
+| D11 | A student in both BGT207 and MYO062 | **Two different ideas, two PRs** (one `WRK-xx`, one `WPT-xx`) |
+
+## 13. MYO062 İleri Sızma Testi — the same repo, pentest additions
+
+**40 % of the MYO062 final grade** also comes from pull requests to workers-lab: **new Workers and Telegram Serverless additions related to penetration testing**, built on the same engines (`workers-engine/`, `workers-engine-tgcloud/`), with the same contribution flow (reserve → `npm run new-bot` → PR → proof video).
+
+**Where it lives:** `bots/<slug>/` like every bot, with `"course": "MYO062"` and a `WPT-xx` id in `bot.json` and in the reservation. Shared pentest building blocks that several bots need (scope check, CVSS calculator, report renderer) are proposed as a separate engine PR into `workers-engine/modules/pentest-kit/` and reviewed by the instructor.
+
+**Hard rules on top of section 7 (blocking):**
+1. **Scope first.** Every feature that touches a target reads the bot's **scope allow-list** (domains / IPs the student owns or a lab target) and refuses anything else. No scope configured = nothing runs.
+2. **Passive and lab-only from Cloudflare.** No port scanning, brute force, exploitation or traffic floods from Workers or tgcloud (illegal without permission and against the platforms' terms). Active steps run only against the student's own lab VMs (os-lab Linux / Windows / Android labs).
+3. **Rules of engagement in the README:** what is in scope, what is never touched, how a finding is reported.
+4. **Evidence stays private.** Findings and captured callbacks are stored encrypted or hashed where possible, readable only by the bot's admin ids, deleted by `/forget` and a retention cleanup.
+5. **Every target-touching action is logged** (who, what, which target, when) and rate-limited.
+
+**Task catalog (draft, `WPT-01` … `WPT-20`, one student per id):**
+
+| ID | System | Features |
+|---|---|---|
+| WPT-01 | Engagement scope manager: scope, rules of engagement, allow-list every other tool checks | D1, admin guard, callbacks |
+| WPT-02 | Out-of-band interaction catcher (blind SSRF/XSS callbacks) for an authorized test, alerts in Telegram | module route, unique tokens, KV TTL |
+| WPT-03 | Canary / honeytoken service: tokens that alert when used | routes, D1, alerts |
+| WPT-04 | Passive subdomain recon from certificate transparency for in-scope domains | cron, diff, scope check |
+| WPT-05 | Technology fingerprinting (headers, HTML) for in-scope URLs → CVE candidates | fetch, `isPublicTarget`, OSV lookup |
+| WPT-06 | CVSS 3.1 / 4.0 calculator bot with vector parsing and explanations | inline keyboard, conversation |
+| WPT-07 | Findings tracker → Markdown pentest report | D1, conversation, Mini App |
+| WPT-08 | JWT inspector: decode, flag `alg: none`, weak claims, expiry (offline, user's own tokens) | parser, validation |
+| WPT-09 | Encoder/decoder toolkit (base64, URL, hex, HTML entities, hashes identify) | inline mode |
+| WPT-10 | Exploit / PoC watcher for the engagement's technology stack | cron, KV, Queues |
+| WPT-11 | TLS / security-header audit for in-scope hosts with a graded summary | fetch, scoring |
+| WPT-12 | os-lab Android lab bridge: MobSF scan results → Telegram summary | authenticated ingest route |
+| WPT-13 | os-lab lab session notifier (Linux/Windows lab job started/finished/failed) | ingest route, HMAC |
+| WPT-14 | Wordlist / payload library browser for authorized testing (curated, no generation) | Mini App, search |
+| WPT-15 | Engagement evidence vault: screenshots/files with SHA-256 chain of custody | R2 or KV, hashing |
+| WPT-16 | OWASP Top 10 / ASVS checklist runner per target | D1, callbacks |
+| WPT-17 | DNS posture check (SPF, DMARC, DKIM, CAA, DNSSEC) for in-scope domains | DoH fetch, scoring |
+| WPT-18 | Phishing-resistance quiz for a client's staff (awareness only, no sending) | Mini App, D1 |
+| WPT-19 | Pentest timeline / time tracker with daily summary to the team chat | cron, D1 |
+| WPT-20 | Own idea: proposed in an issue, accepted before reserving | — |
+
+**Rubric:** the same structure as section 9 (20 Workers + 20 tgcloud, acceptance gate, bonus capped), with "Security rules" covering section 7 **and** the five rules above. *Decision D10.*
