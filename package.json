@@ -1,0 +1,26 @@
+{
+  "name": "workers-lab",
+  "private": true,
+  "type": "module",
+  "description": "BGT207 final project lab: a ready Telegram bot engine on Cloudflare Workers and Telegram Serverless; students add their idea as a module and open a pull request.",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "workspaces": [
+    "workers-engine",
+    "workers-engine-tgcloud",
+    "reference/*",
+    "bots/*/workers",
+    "bots/*/tgcloud"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node scripts/test.mjs",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  }
+}
