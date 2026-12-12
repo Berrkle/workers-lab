@@ -3,6 +3,7 @@ node_modules/
 .wrangler/
 dist/
 coverage/
+lat.md/.cache/
 
 # secrets: never commit. Only the placeholder examples are tracked.
 .dev.vars
