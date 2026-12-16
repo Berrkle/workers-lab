@@ -131,6 +131,23 @@ test('pipeline: scan queries OSV once, enrich ranks with KEV + PoC, alerts once,
   assert.equal(top[0]!.score, 30 + 30 + 15 + 15);
 });
 
+test('a feed that redirects is refused, and fetch is called with a redirect mode Workers support', async () => {
+  const db = await engagement();
+  await addComponent(db, NOW, 7, 'acme', parseStackArgs(['api.acme.example', 'npm', 'express', '4.17.1']));
+  const modes: unknown[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    modes.push(init?.redirect);
+    return new Response(null, { status: 302, headers: { location: 'https://evil.example/' } });
+  }) as typeof fetch;
+  try {
+    await assert.rejects(scanTask({ engagement: 'acme' }, { env: { DB: db }, enqueue: async () => {} } as unknown as TaskContext), /redirected; refused/);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.ok(modes.every((m) => m === 'follow' || m === 'manual'));
+});
+
 test('an empty scope means the scan does nothing and says so in the audit log', async () => {
   const db = freshDb();
   await db.prepare("INSERT INTO saw_engagements (slug, name, created_by, created_at) VALUES ('bare', 'No scope', 7, 0)").run();

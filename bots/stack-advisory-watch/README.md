@@ -97,7 +97,7 @@ queued `scan` and `enrich` · `endpoints/findings.js` + Mini App in `app/`.** Sa
 
 | Threat | Control |
 |---|---|
-| The bot is used to attack or probe a target | No code path contacts an asset. One `feedJson()` door with an https allow-list (OSV, CISA) plus `isPublicTarget` on Workers; `redirect: 'error'`. |
+| The bot is used to attack or probe a target | No code path contacts an asset. One `feedJson()` door with an https allow-list (OSV, CISA) plus `isPublicTarget` on Workers; redirects are refused (`redirect: 'manual'` + 3xx check). |
 | Watching something you are not authorised for | Scope first: stack additions outside scope are refused and audited, scans re-check scope, empty scope = no scan. |
 | Leaking findings | Admin-only everywhere (commands, buttons, Mini App endpoint); alerts only to the admin-chosen chat; 90-day retention; `/endengagement` and `/forget`. |
 | Malicious advisory text (XSS / HTML injection) | OSV and KEV data is untrusted: ids are regex-checked, summaries capped at 200 chars, every value `escapeHtml`'d; the Mini App uses `textContent` only. |
