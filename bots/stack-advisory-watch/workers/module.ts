@@ -33,7 +33,7 @@ const triageRows = (rowid: number) => [[
 async function feedJson(url: string, init: RequestInit = {}): Promise<unknown> {
   if (!isFeedUrl(url)) throw new Error(`refused non-feed url ${url}`); // allow-list before every fetch
   // Workers support only 'follow' and 'manual': take 'manual' and refuse any redirect, so a feed can never send us elsewhere
-  const res = await fetch(url, { ...init, headers: { ...UA, ...(init.headers ?? {}) }, redirect: 'manual' });
+  const res = await fetch(url, { ...init, headers: { ...UA, ...(init.headers ?? {}) }, redirect: 'manual', signal: AbortSignal.timeout(8000) });
   if (res.status >= 300 && res.status < 400) throw new Error(`${new URL(url).hostname} redirected; refused`);
   if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}`);
   const text = await res.text();
